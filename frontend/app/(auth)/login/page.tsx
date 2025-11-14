@@ -1,11 +1,15 @@
 "use client";
 
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
+import { useLoginMutation } from "@/features/auth/use-auth-api";
+import { jwtDecode } from "jwt-decode";
+import { toast } from "sonner";
+import { useAuthStore } from "@/features/auth/use-auth-store";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,8 +17,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const loginMutation = useLoginMutation();
+  const isHydrating = useAuthStore((s) => s._isHydrating);
+  const accessToken = useAuthStore((s) => s.accessToken);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
@@ -23,8 +30,36 @@ export default function LoginPage() {
       return;
     }
 
-    router.push(`/dashboard`);
+    try {
+      loginMutation.mutate(
+        { username, password },
+        {
+          onSuccess: (data) => {
+            if (!data) {
+              setError("Invalid username or password");
+              return;
+            }
+            const info = jwtDecode<JwtPayload>(data.access);
+            toast.success("Login successful");
+
+            router.push(`${info.role.toLowerCase()}/dashboard`);
+          },
+          onError: (err) => {
+            toast.error(err.message);
+          },
+        }
+      );
+    } catch (err) {
+      setError("Something went wrong. Please try again.");
+    }
   };
+
+  useEffect(() => {
+    if (!isHydrating && accessToken) {
+      const info = jwtDecode<JwtPayload>(accessToken);
+      router.replace(`${info.role.toLowerCase()}/dashboard`);
+    }
+  }, [isHydrating, accessToken, router]);
 
   return (
     <div className="flex h-screen">
@@ -79,6 +114,7 @@ export default function LoginPage() {
                 placeholder="Enter username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
+                disabled={loginMutation.isPending}
                 className="h-11 bg-muted border-0 rounded-lg focus-visible:ring-2 focus-visible:ring-primary transition-all duration-200 shadow-sm hover:shadow-md"
               />
             </div>
@@ -98,6 +134,7 @@ export default function LoginPage() {
                   placeholder="Enter password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={loginMutation.isPending}
                   className="h-11 bg-muted border-0 rounded-lg focus-visible:ring-2 focus-visible:ring-primary pr-10 transition-all duration-200 shadow-sm hover:shadow-md"
                 />
                 <button
@@ -127,9 +164,10 @@ export default function LoginPage() {
             {/* Sign In Button */}
             <Button
               type="submit"
+              disabled={loginMutation.isPending}
               className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg text-base transition-all duration-200 shadow-md hover:shadow-lg active:scale-95"
             >
-              Sign In
+              {loginMutation.isPending ? "Signing in..." : "Sign In"}
             </Button>
           </form>
 

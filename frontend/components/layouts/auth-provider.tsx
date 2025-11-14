@@ -1,0 +1,25 @@
+"use client";
+import { useAuthStore } from "@/features/auth/use-auth-store";
+import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import PageLoader from "../page-loader";
+
+export default function AuthProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const isLoading = useAuthStore((s) => s._isHydrating);
+  const pathName = usePathname();
+  useEffect(() => {
+    if (!accessToken && pathName !== "/login") {
+      router.replace("/login");
+    }
+  }, [accessToken, pathName, isLoading]);
+
+  if (isLoading || !accessToken) return <PageLoader />;
+
+  return <>{children}</>;
+}
