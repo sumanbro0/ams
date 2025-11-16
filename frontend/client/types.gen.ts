@@ -94,7 +94,206 @@ export type UserSchema = {
      * Last Name
      */
     last_name: string;
-    profile: UserProfileSchema;
+    userprofile: UserProfileSchema;
+};
+
+/**
+ * AccountTypeChoices
+ */
+export type AccountTypeChoices = 'ASSET' | 'LIABILITY' | 'INCOME' | 'EXPENSE';
+
+/**
+ * AccountsFilter
+ */
+export type AccountsFilter = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    account_type?: AccountTypeChoices | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+};
+
+/**
+ * Input
+ */
+export type Input = {
+    /**
+     * Page
+     */
+    page?: number;
+    /**
+     * Page Size
+     */
+    page_size?: number | null;
+};
+
+/**
+ * AccountReadSchema
+ */
+export type AccountReadSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Number
+     */
+    number: string;
+    account_type: AccountTypeChoices;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Opening Balance
+     */
+    opening_balance: number;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Created At
+     */
+    created_at?: string | null;
+    /**
+     * Updated At
+     */
+    updated_at?: string | null;
+};
+
+/**
+ * PagedAccountReadSchema
+ */
+export type PagedAccountReadSchema = {
+    /**
+     * Items
+     */
+    items: Array<AccountReadSchema>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * IdSchema
+ */
+export type IdSchema = {
+    /**
+     * Id
+     */
+    id: number;
+};
+
+/**
+ * SuccessSchema[IdSchema]
+ */
+export type SuccessSchemaIdSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: IdSchema;
+};
+
+/**
+ * AccountSchema
+ */
+export type AccountSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Number
+     */
+    number: string;
+    account_type: AccountTypeChoices;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Opening Balance
+     */
+    opening_balance: number;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+};
+
+/**
+ * AccountSummarySchema
+ */
+export type AccountSummarySchema = {
+    /**
+     * Total Assets
+     */
+    total_assets: number;
+    /**
+     * Total Liabilities
+     */
+    total_liabilities: number;
+    /**
+     * Total Income
+     */
+    total_income: number;
+    /**
+     * Total Expenses
+     */
+    total_expenses: number;
+};
+
+/**
+ * SuccessSchema[AccountSummarySchema]
+ */
+export type SuccessSchemaAccountSummarySchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: AccountSummarySchema;
+};
+
+/**
+ * AccountUpdateSchema
+ */
+export type AccountUpdateSchema = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Number
+     */
+    number?: string | null;
+    account_type?: AccountTypeChoices | null;
+    /**
+     * Category
+     */
+    category?: string | null;
+    /**
+     * Opening Balance
+     */
+    opening_balance?: number | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
 };
 
 export type LoginData = {
@@ -200,16 +399,162 @@ export type TransactionApiTransactionResponses = {
     200: unknown;
 };
 
-export type AccountApiAccountData = {
+export type GetAccountData = {
     body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Name
+         */
+        name?: string | null;
+        account_type?: AccountTypeChoices | null;
+        /**
+         * Is Active
+         */
+        is_active?: boolean | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number | null;
+    };
+    url: '/api/account/';
+};
+
+export type GetAccountResponses = {
+    /**
+     * OK
+     */
+    200: PagedAccountReadSchema;
+};
+
+export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
+export type CreateAccountData = {
+    body: AccountSchema;
     path?: never;
     query?: never;
     url: '/api/account/';
 };
 
-export type AccountApiAccountResponses = {
+export type CreateAccountErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorSchema;
+};
+
+export type CreateAccountError = CreateAccountErrors[keyof CreateAccountErrors];
+
+export type CreateAccountResponses = {
+    /**
+     * Created
+     */
+    201: SuccessSchemaIdSchema;
+};
+
+export type CreateAccountResponse = CreateAccountResponses[keyof CreateAccountResponses];
+
+export type GetAccountSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/account/summary';
+};
+
+export type GetAccountSummaryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorSchema;
+};
+
+export type GetAccountSummaryError = GetAccountSummaryErrors[keyof GetAccountSummaryErrors];
+
+export type GetAccountSummaryResponses = {
     /**
      * OK
      */
-    200: unknown;
+    200: SuccessSchemaAccountSummarySchema;
 };
+
+export type GetAccountSummaryResponse = GetAccountSummaryResponses[keyof GetAccountSummaryResponses];
+
+export type DeleteAccountData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/account/{id}';
+};
+
+export type DeleteAccountErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorSchema;
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+    /**
+     * No Content
+     */
+    204: SuccessSchemaIdSchema;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
+export type UpdateAccountData = {
+    body: AccountUpdateSchema;
+    path: {
+        /**
+         * Id
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/account/{id}';
+};
+
+export type UpdateAccountErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorSchema;
+};
+
+export type UpdateAccountError = UpdateAccountErrors[keyof UpdateAccountErrors];
+
+export type UpdateAccountResponses = {
+    /**
+     * No Content
+     */
+    204: SuccessSchemaIdSchema;
+};
+
+export type UpdateAccountResponse = UpdateAccountResponses[keyof UpdateAccountResponses];

@@ -17,26 +17,24 @@ const DashboardLayout = async ({
     notFound();
   }
   return (
-    <AuthProvider>
-      <SidebarProvider
-        style={
-          {
-            "--sidebar-width": "calc(var(--spacing) * 72)",
-            "--header-height": "calc(var(--spacing) * 12)",
-          } as React.CSSProperties
-        }
-      >
-        <AppSidebar variant="inset" role={role} />
-        <SidebarInset>
-          <SiteHeader />
-          <div className="flex flex-1 flex-col">
-            <div className="@container/main flex flex-1 flex-col gap-2 p-6 md:p-8 ">
-              {children}
-            </div>
+    <SidebarProvider
+      style={
+        {
+          "--sidebar-width": "calc(var(--spacing) * 72)",
+          "--header-height": "calc(var(--spacing) * 12)",
+        } as React.CSSProperties
+      }
+    >
+      <AppSidebar variant="inset" role={role} />
+      <SidebarInset>
+        <SiteHeader />
+        <div className="flex flex-1 flex-col">
+          <div className="@container/main flex flex-1 flex-col gap-2 p-6 md:p-8 ">
+            {children}
           </div>
-        </SidebarInset>
-      </SidebarProvider>
-    </AuthProvider>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 };
 

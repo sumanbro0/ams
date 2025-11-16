@@ -1,6 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { NavUser } from "./nav-user";
+import { Suspense } from "react";
+import { Skeleton } from "./ui/skeleton";
 
 export function SiteHeader() {
   return (
@@ -23,6 +26,9 @@ export function SiteHeader() {
               GitHub
             </a>
           </Button> */}
+          <Suspense fallback={<Skeleton className="h-8 w-8 rounded-full" />}>
+            <NavUser />
+          </Suspense>
         </div>
       </div>
     </header>

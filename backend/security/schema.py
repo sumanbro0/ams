@@ -1,5 +1,6 @@
 
 from ninja import Schema
+from schemas import FileSchema
 
 class LoginSchema(Schema):
     username: str
@@ -17,11 +18,22 @@ class UserProfileSchema(Schema):
     role: str
     avatar: str
 
+    @staticmethod
+    def resolve_avatar(obj,context):
+        request = context['request']
+        return request.build_absolute_uri(obj.avatar.url)
+
+    class Config:
+        from_attributes = True
+
 class UserSchema(Schema):
     id: int
     username: str
     email: str
     first_name: str
     last_name: str
-    profile: UserProfileSchema
+    userprofile: UserProfileSchema
+
+    class Config:
+        from_attributes = True
 

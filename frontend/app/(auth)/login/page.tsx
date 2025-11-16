@@ -56,8 +56,13 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!isHydrating && accessToken) {
-      const info = jwtDecode<JwtPayload>(accessToken);
-      router.replace(`${info.role.toLowerCase()}/dashboard`);
+      try {
+        const info = jwtDecode<JwtPayload>(accessToken);
+        router.replace(`${info.role.toLowerCase()}/dashboard`);
+      } catch (error) {
+        toast.error("Something went wrong. Please try again.");
+        useAuthStore.setState({ accessToken: null, refreshToken: null });
+      }
     }
   }, [isHydrating, accessToken, router]);
 

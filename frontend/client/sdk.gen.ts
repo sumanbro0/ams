@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AccountApiAccountData, AccountApiAccountResponses, BillingApiBillingData, BillingApiBillingResponses, GetMeData, GetMeErrors, GetMeResponses, LoginData, LoginErrors, LoginResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, TransactionApiTransactionData, TransactionApiTransactionResponses } from './types.gen';
+import type { BillingApiBillingData, BillingApiBillingResponses, CreateAccountData, CreateAccountErrors, CreateAccountResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryErrors, GetAccountSummaryResponses, GetMeData, GetMeErrors, GetMeResponses, LoginData, LoginErrors, LoginResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, TransactionApiTransactionData, TransactionApiTransactionResponses, UpdateAccountData, UpdateAccountErrors, UpdateAccountResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -88,9 +88,92 @@ export const transactionApiTransaction = <ThrowOnError extends boolean = false>(
 /**
  * Account
  */
-export const accountApiAccount = <ThrowOnError extends boolean = false>(options?: Options<AccountApiAccountData, ThrowOnError>) => {
-    return (options?.client ?? client).get<AccountApiAccountResponses, unknown, ThrowOnError>({
+export const getAccount = <ThrowOnError extends boolean = false>(options?: Options<GetAccountData, ThrowOnError>) => {
+    return (options?.client ?? client).get<GetAccountResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
         url: '/api/account/',
         ...options
+    });
+};
+
+/**
+ * Create Account
+ */
+export const createAccount = <ThrowOnError extends boolean = false>(options: Options<CreateAccountData, ThrowOnError>) => {
+    return (options.client ?? client).post<CreateAccountResponses, CreateAccountErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/account/',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        }
+    });
+};
+
+/**
+ * Account Summary
+ */
+export const getAccountSummary = <ThrowOnError extends boolean = false>(options?: Options<GetAccountSummaryData, ThrowOnError>) => {
+    return (options?.client ?? client).get<GetAccountSummaryResponses, GetAccountSummaryErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/account/summary',
+        ...options
+    });
+};
+
+/**
+ * Delete Account
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(options: Options<DeleteAccountData, ThrowOnError>) => {
+    return (options.client ?? client).delete<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/account/{id}',
+        ...options
+    });
+};
+
+/**
+ * Update Account
+ */
+export const updateAccount = <ThrowOnError extends boolean = false>(options: Options<UpdateAccountData, ThrowOnError>) => {
+    return (options.client ?? client).put<UpdateAccountResponses, UpdateAccountErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/account/{id}',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        }
     });
 };

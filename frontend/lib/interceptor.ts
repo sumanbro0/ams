@@ -18,18 +18,16 @@ const processQueue = (error: any, token: string | null = null) => {
 
     failedQueue = [];
 };
-
 client.instance.interceptors.request.use(
     (config) => {
         const { accessToken } = useAuthStore.getState();
-        if (accessToken) {
+        if (accessToken && config.headers) {
             config.headers.Authorization = `Bearer ${accessToken}`;
         }
         return config;
     },
     (error) => Promise.reject(error)
 );
-
 client.instance.interceptors.response.use(
     (response: AxiosResponse) => response,
     async (error: AxiosError) => {

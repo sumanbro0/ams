@@ -8,6 +8,7 @@ interface AuthStore {
   setAccessToken: (accessToken: string) => void;
   setRefreshToken: (refreshToken: string) => void;
   setTokens: (accessToken: string, refreshToken: string) => void;
+  logout: () => void;
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -20,6 +21,7 @@ export const useAuthStore = create<AuthStore>()(
       setRefreshToken: (refreshToken: string) => set({ refreshToken }),
       setTokens: (accessToken: string, refreshToken: string) =>
         set({ accessToken, refreshToken }),
+      logout: () => set({ accessToken: null, refreshToken: null }),
     }),
     {
       name: "auth",

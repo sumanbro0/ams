@@ -3,6 +3,7 @@ import { useAuthStore } from "@/features/auth/use-auth-store";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import PageLoader from "../page-loader";
+import "@/lib/interceptor";
 
 export default function AuthProvider({
   children,
@@ -14,7 +15,7 @@ export default function AuthProvider({
   const isLoading = useAuthStore((s) => s._isHydrating);
   const pathName = usePathname();
   useEffect(() => {
-    if (!accessToken && pathName !== "/login") {
+    if (!accessToken && pathName !== "/login" && !isLoading) {
       router.replace("/login");
     }
   }, [accessToken, pathName, isLoading]);
