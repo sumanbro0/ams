@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { MoreHorizontal, Pencil, Power, PowerOff, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +19,10 @@ import {
 } from "@/components/ui/table";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { AccountTypeBadge } from "./account-type-badge";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { AccountReadSchema } from "@/client";
+import { useDeleteAccountMutation, useUpdateAccountMutation } from "../use-api";
+import { toast } from "sonner";
 
 export type AccountsTableProps = {
   accounts: AccountReadSchema[];
@@ -28,126 +31,185 @@ export type AccountsTableProps = {
 
 export function AccountsTable({ accounts, onEdit }: AccountsTableProps) {
   const hasResults = accounts.length > 0;
+  const deleteMutation = useDeleteAccountMutation();
+  const updateMutation = useUpdateAccountMutation();
+  const [busyAccountId, setBusyAccountId] = useState<number | null>(null);
 
+  const handleDeleteAccount = async (id: number) => {
+    setBusyAccountId(id);
+    deleteMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success("Account deleted successfully");
+      },
+      onError: () => {
+        toast.error("Failed to delete account");
+      },
+      onSettled: () => {
+        setBusyAccountId(null);
+      },
+    });
+  };
+
+  const handleToggleAccountStatus = async (account: AccountReadSchema) => {
+    // Can use update mutation to toggle account status, However should create a patch handler in api, and use it here later, TODO:
+    setBusyAccountId(account.id);
+    updateMutation.mutate(
+      {
+        id: account.id,
+        is_active: !account.is_active,
+        name: account.name,
+        number: account.number,
+        account_type: account.account_type,
+        category: account.category,
+        opening_balance: account.opening_balance,
+      },
+      {
+        onSuccess: () => {
+          if (account.is_active) {
+            toast.success("Account activated successfully");
+          } else {
+            toast.success("Account deactivated successfully");
+          }
+        },
+        onError: () => {
+          toast.error("Failed to toggle account status");
+        },
+        onSettled: () => {
+          setBusyAccountId(null);
+        },
+      }
+    );
+  };
   return (
-    <div className="rounded-lg border bg-card">
-      <ScrollArea className="w-full overflow-auto">
-        <div className="min-w-[720px]">
-          <Table>
-            <TableHeader>
+    <ScrollArea className="w-full overflow-auto">
+      <div className="min-w-[720px]">
+        <Table className="text-sm">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[140px] pl-4">Account Number</TableHead>
+              <TableHead className="w-[140px] pr-4">Account Name</TableHead>
+              <TableHead className="w-[110px]">Type</TableHead>
+              <TableHead className="w-[140px]">Category</TableHead>
+              <TableHead className="w-[140px] pr-4">Balance</TableHead>
+              <TableHead className="w-[140px] pl-4">Status</TableHead>
+              <TableHead className="w-[60px] pr-4" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {!hasResults ? (
               <TableRow>
-                <TableHead>Account Number</TableHead>
-                <TableHead>Account Name</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Balance</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-[50px]" />
+                <TableCell
+                  colSpan={7}
+                  className="h-80 text-center text-muted-foreground"
+                >
+                  No accounts found. Try adjusting your filters or create a new
+                  account.
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {!hasResults ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="h-80 text-center text-muted-foreground"
-                  >
-                    No accounts found. Try adjusting your filters or create a
-                    new account.
+            ) : (
+              accounts.map((account) => (
+                <TableRow
+                  key={account.id}
+                  className={cn(
+                    "text-sm",
+                    busyAccountId === account.id &&
+                      "pointer-events-none opacity-50"
+                  )}
+                >
+                  <TableCell className="py-4 pl-4 font-mono text-xs text-muted-foreground">
+                    <span
+                      className="block max-w-[140px] truncate"
+                      title={String(account.number)}
+                    >
+                      {account.number}
+                    </span>
+                  </TableCell>
+                  <TableCell className="py-4 pr-4 font-semibold text-foreground">
+                    <span
+                      className="block max-w-[140px] truncate"
+                      title={account.name}
+                    >
+                      {account.name}
+                    </span>
+                  </TableCell>
+                  <TableCell className="py-4">
+                    <AccountTypeBadge type={account.account_type} />
+                  </TableCell>
+                  <TableCell className="py-4 text-muted-foreground">
+                    {account.category}
+                  </TableCell>
+                  <TableCell className="py-4 pr-4 font-mono">
+                    <span
+                      className={
+                        account.opening_balance >= 0
+                          ? "text-foreground"
+                          : "text-destructive"
+                      }
+                    >
+                      {formatCurrency(account.opening_balance)}
+                    </span>
+                  </TableCell>
+                  <TableCell className="py-4 pl-4">
+                    {account.is_active ? (
+                      <div className="flex items-center gap-2 text-foreground">
+                        <div className="h-2 w-2 rounded-full bg-emerald-500" />
+                        <span className="text-sm">Active</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <div className="h-2 w-2 rounded-full bg-muted-foreground" />
+                        <span className="text-sm">Inactive</span>
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="py-4 pr-4">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">Open menu</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => onEdit(account)}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleToggleAccountStatus(account)}
+                        >
+                          {account.is_active ? (
+                            <>
+                              <PowerOff className="mr-2 h-4 w-4" />
+                              Deactivate
+                            </>
+                          ) : (
+                            <>
+                              <Power className="mr-2 h-4 w-4" />
+                              Activate
+                            </>
+                          )}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => handleDeleteAccount(account.id)}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
-              ) : (
-                accounts.map((account) => (
-                  <TableRow key={account.id}>
-                    <TableCell className="font-mono text-sm">
-                      {account.number}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {account.name}
-                    </TableCell>
-                    <TableCell>
-                      <AccountTypeBadge type={account.account_type} />
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {account.category}
-                    </TableCell>
-                    <TableCell className="text-right font-mono">
-                      <span
-                        className={
-                          account.opening_balance >= 0
-                            ? "text-foreground"
-                            : "text-destructive"
-                        }
-                      >
-                        {formatCurrency(account.opening_balance)}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      {account.is_active ? (
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                          <span className="text-sm">Active</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-2 rounded-full bg-muted-foreground" />
-                          <span className="text-sm text-muted-foreground">
-                            Inactive
-                          </span>
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Open menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => onEdit(account)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => {}}>
-                            {account.is_active ? (
-                              <>
-                                <PowerOff className="mr-2 h-4 w-4" />
-                                Deactivate
-                              </>
-                            ) : (
-                              <>
-                                <Power className="mr-2 h-4 w-4" />
-                                Activate
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => {}}
-                            className="text-destructive focus:text-destructive"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
-    </div>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   );
 }

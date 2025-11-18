@@ -1,0 +1,212 @@
+[
+    {
+        "model": "billing.Bill",
+        "pk": 7,
+        "fields": {
+            "bill_number": "BILL-006",
+            "vendor_name": "Internet Service Provider",
+            "amount": "150.00",
+            "status": "unpaid",
+            "issue_date": "2025-02-01",
+            "due_date": "2025-02-15",
+            "note": "Monthly internet bill",
+            "created_at": "2025-02-01T10:00:00Z",
+            "updated_at": "2025-02-01T10:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 8,
+        "fields": {
+            "bill_number": "BILL-007",
+            "vendor_name": "Cleaning Services",
+            "amount": "400.00",
+            "status": "paid",
+            "issue_date": "2025-02-05",
+            "due_date": "2025-02-20",
+            "note": "Office cleaning for February",
+            "created_at": "2025-02-05T09:00:00Z",
+            "updated_at": "2025-02-10T14:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 9,
+        "fields": {
+            "bill_number": "BILL-008",
+            "vendor_name": "Software License Co.",
+            "amount": "1200.00",
+            "status": "overdue",
+            "issue_date": "2025-02-10",
+            "due_date": "2025-02-25",
+            "note": "Annual software license renewal",
+            "created_at": "2025-02-10T11:00:00Z",
+            "updated_at": "2025-02-26T12:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 10,
+        "fields": {
+            "bill_number": "BILL-009",
+            "vendor_name": "Marketing Agency",
+            "amount": "750.00",
+            "status": "unpaid",
+            "issue_date": "2025-02-15",
+            "due_date": "2025-03-01",
+            "note": "Digital marketing campaign",
+            "created_at": "2025-02-15T08:30:00Z",
+            "updated_at": "2025-02-15T08:30:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 11,
+        "fields": {
+            "bill_number": "BILL-010",
+            "vendor_name": "Office Supplies Inc.",
+            "amount": "325.50",
+            "status": "paid",
+            "issue_date": "2025-03-01",
+            "due_date": "2025-03-15",
+            "note": "Stationery and office supplies",
+            "created_at": "2025-03-01T09:00:00Z",
+            "updated_at": "2025-03-12T10:30:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 12,
+        "fields": {
+            "bill_number": "BILL-011",
+            "vendor_name": "Electric Company",
+            "amount": "580.75",
+            "status": "unpaid",
+            "issue_date": "2025-03-05",
+            "due_date": "2025-03-20",
+            "note": "Electricity bill for March",
+            "created_at": "2025-03-05T08:00:00Z",
+            "updated_at": "2025-03-05T08:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 13,
+        "fields": {
+            "bill_number": "BILL-012",
+            "vendor_name": "Water Utilities",
+            "amount": "125.00",
+            "status": "paid",
+            "issue_date": "2025-03-10",
+            "due_date": "2025-03-25",
+            "note": "Water and sewage services",
+            "created_at": "2025-03-10T07:30:00Z",
+            "updated_at": "2025-03-22T15:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 14,
+        "fields": {
+            "bill_number": "BILL-013",
+            "vendor_name": "Cloud Hosting Services",
+            "amount": "950.00",
+            "status": "unpaid",
+            "issue_date": "2025-03-15",
+            "due_date": "2025-03-30",
+            "note": "Monthly cloud infrastructure costs",
+            "created_at": "2025-03-15T10:00:00Z",
+            "updated_at": "2025-03-15T10:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 15,
+        "fields": {
+            "bill_number": "BILL-014",
+            "vendor_name": "Security Systems Co.",
+            "amount": "275.00",
+            "status": "paid",
+            "issue_date": "2025-04-01",
+            "due_date": "2025-04-15",
+            "note": "Security system maintenance",
+            "created_at": "2025-04-01T09:00:00Z",
+            "updated_at": "2025-04-10T11:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 16,
+        "fields": {
+            "bill_number": "BILL-015",
+            "vendor_name": "Legal Services LLC",
+            "amount": "1850.00",
+            "status": "overdue",
+            "issue_date": "2025-04-05",
+            "due_date": "2025-04-20",
+            "note": "Legal consultation and document review",
+            "created_at": "2025-04-05T14:00:00Z",
+            "updated_at": "2025-04-21T09:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 17,
+        "fields": {
+            "bill_number": "BILL-016",
+            "vendor_name": "Equipment Rental Co.",
+            "amount": "625.00",
+            "status": "unpaid",
+            "issue_date": "2025-04-10",
+            "due_date": "2025-04-25",
+            "note": "Office equipment rental for April",
+            "created_at": "2025-04-10T08:30:00Z",
+            "updated_at": "2025-04-10T08:30:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 18,
+        "fields": {
+            "bill_number": "BILL-017",
+            "vendor_name": "Insurance Agency",
+            "amount": "2400.00",
+            "status": "paid",
+            "issue_date": "2025-04-15",
+            "due_date": "2025-04-30",
+            "note": "Quarterly business insurance premium",
+            "created_at": "2025-04-15T10:00:00Z",
+            "updated_at": "2025-04-28T16:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 19,
+        "fields": {
+            "bill_number": "BILL-018",
+            "vendor_name": "Catering Services",
+            "amount": "485.00",
+            "status": "unpaid",
+            "issue_date": "2025-05-01",
+            "due_date": "2025-05-15",
+            "note": "Corporate event catering",
+            "created_at": "2025-05-01T09:00:00Z",
+            "updated_at": "2025-05-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "billing.Bill",
+        "pk": 20,
+        "fields": {
+            "bill_number": "BILL-019",
+            "vendor_name": "IT Support Services",
+            "amount": "1100.00",
+            "status": "paid",
+            "issue_date": "2025-05-05",
+            "due_date": "2025-05-20",
+            "note": "Monthly IT support and maintenance",
+            "created_at": "2025-05-05T11:00:00Z",
+            "updated_at": "2025-05-18T14:30:00Z"
+        }
+    }
+]

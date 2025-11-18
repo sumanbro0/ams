@@ -1,7 +1,8 @@
 from ninja import Router,Query
+from ninja.errors import HttpError
 from ninja.pagination import paginate,PageNumberPagination
 from schemas import ErrorSchema,SuccessSchema,IdSchema
-from .schema import AccountSchema,AccountReadSchema,AccountUpdateSchema, AccountsFilter,AccountSummarySchema
+from .schema import AccountSchema,AccountReadSchema,AccountUpdateSchema, AccountsFilter,AccountSummarySchema,AccountSelectSchema
 from .models import Account,AccountTypeChoices
 from utils.auth import JWTAuth
 from django.db import models
@@ -13,13 +14,21 @@ router = Router(auth=JWTAuth())
 @router.get("/", operation_id="get_account",response=list[AccountReadSchema])
 @paginate(PageNumberPagination)
 def account(request, filters: Query[AccountsFilter]):
-    return filters.filter(Account.objects.all())
+    return filters.filter(Account.objects.all().order_by('-updated_at','-created_at'))
+
+@router.get("/select",operation_id="get_select_account",response=list[AccountSelectSchema])
+def account_select(request):
+    try:
+        accounts=Account.objects.all()
+        return accounts
+    except Exception as e:
+        return HttpError(status_code=400,detail=str(e))
 
 
 @router.get(
     "/summary",
     operation_id="get_account_summary",
-    response={200: SuccessSchema[AccountSummarySchema], 400: ErrorSchema, 401: ErrorSchema}
+    response={200: SuccessSchema[AccountSummarySchema]}
 )
 def account_summary(request):
     # Single query with conditional aggregation
@@ -51,34 +60,34 @@ def account_summary(request):
             total_expenses=summary['total_expenses'] or 0,
         )
         
-        return 200, SuccessSchema(detail="Account summary", data=data)
+        return SuccessSchema(detail="Account summary", data=data)
     except Exception as e:
-        return 400, ErrorSchema(detail=str(e))
+        return HttpError(status_code=400,detail=str(e))
 
     
-@router.post("/",operation_id="create_account",response={201: SuccessSchema[IdSchema],400: ErrorSchema,401: ErrorSchema})
+@router.post("/",operation_id="create_account",response={201: SuccessSchema[IdSchema]})
 def create_account(request,payload: AccountSchema):
     try:
         account=Account.objects.create(**payload.dict())
-        return 201,SuccessSchema(detail="Account created successfully",data=IdSchema(id=account.id))
+        return SuccessSchema(detail="Account created successfully",data=IdSchema(id=account.id))
     except Exception as e:
-        return 400, ErrorSchema(detail=str(e))
+        return HttpError(status_code=400,detail=str(e))
 
 
-@router.put("/{id}",operation_id="update_account",response={204: SuccessSchema[IdSchema],400: ErrorSchema,401: ErrorSchema})
+@router.put("/{id}",operation_id="update_account",response={204: SuccessSchema[IdSchema]})
 def update_account(request,id:int,payload: AccountUpdateSchema):
     try:
         payload=payload.dict(exclude_unset=True)
         Account.objects.filter(id=id).update(**payload)
-        return 204,SuccessSchema(detail="Account updated successfully",data=IdSchema(id=id))
+        return SuccessSchema(detail="Account updated successfully",data=IdSchema(id=id))
     except Exception as e:
-        return 400, ErrorSchema(detail=str(e))
+        return HttpError(status_code=400,detail=str(e))
 
-@router.delete("/{id}",operation_id="delete_account",response={204: SuccessSchema[IdSchema],400: ErrorSchema,401: ErrorSchema})
+@router.delete("/{id}",operation_id="delete_account",response={204: SuccessSchema[IdSchema]})
 def delete_account(request,id:int):
     try:
         Account.objects.get(id=id).delete()
-        return 204,SuccessSchema(detail="Account deleted successfully",data=IdSchema(id=id))
+        return SuccessSchema(detail="Account deleted successfully",data=IdSchema(id=id))
 
     except Exception as e:
-        return 400, ErrorSchema(detail=str(e))
+        return HttpError(status_code=400,detail=str(e))

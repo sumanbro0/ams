@@ -1,0 +1,342 @@
+[
+    {
+        "model": "transaction.transaction",
+        "pk": "7c1e4f0c-8b52-4e91-9e27-0e1ab3fa0101",
+        "fields": {
+            "amount": "1500.00",
+            "transaction_type": "deposit",
+            "category": "Sales Revenue",
+            "description": "Cash received from walk-in customer",
+            "account": 0,
+            "voucher_number": "VCH-1001",
+            "status": "completed",
+            "payment_method": "cash",
+            "date": "2025-01-02",
+            "created_at": "2025-01-02T10:20:00Z",
+            "updated_at": "2025-01-02T10:20:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "91e71c84-6ac2-4f70-85ec-0e82c5070102",
+        "fields": {
+            "amount": "450.00",
+            "transaction_type": "withdraw",
+            "category": "Office Supplies",
+            "description": "Purchased papers and stationery",
+            "account": 3,
+            "voucher_number": "VCH-1002",
+            "status": "completed",
+            "payment_method": "cash",
+            "date": "2025-01-03",
+            "created_at": "2025-01-03T11:10:00Z",
+            "updated_at": "2025-01-03T11:10:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "2a4d3e3c-33ae-41ae-9d46-b980df020103",
+        "fields": {
+            "amount": "3200.00",
+            "transaction_type": "deposit",
+            "category": "Bank Transfer In",
+            "description": "Customer paid via bank transfer",
+            "account": 4,
+            "voucher_number": "VCH-1003",
+            "status": "pending",
+            "payment_method": "bank_transfer",
+            "date": "2025-01-04",
+            "created_at": "2025-01-04T09:00:00Z",
+            "updated_at": "2025-01-04T09:00:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "bb3b1c14-e6c2-4a09-a624-a7dd3e540104",
+        "fields": {
+            "amount": "850.00",
+            "transaction_type": "withdraw",
+            "category": "Travel Expense",
+            "description": "Taxi fare for business meeting",
+            "account": 6,
+            "voucher_number": "VCH-1004",
+            "status": "completed",
+            "payment_method": "cash",
+            "date": "2025-01-05",
+            "created_at": "2025-01-05T14:00:00Z",
+            "updated_at": "2025-01-05T14:00:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "5df7f219-bd48-4ccb-8de8-ede21a920105",
+        "fields": {
+            "amount": "900.00",
+            "transaction_type": "deposit",
+            "category": "Esewa Payment",
+            "description": "Customer paid via eSewa",
+            "account": 7,
+            "voucher_number": "VCH-1005",
+            "status": "completed",
+            "payment_method": "esewa",
+            "date": "2025-01-06",
+            "created_at": "2025-01-06T09:30:00Z",
+            "updated_at": "2025-01-06T09:30:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "f3a32f92-0f2f-4f68-bcd9-c3d9d3ff0106",
+        "fields": {
+            "amount": "1200.00",
+            "transaction_type": "withdraw",
+            "category": "Utility Bills",
+            "description": "Electricity bill payment",
+            "account": 2,
+            "voucher_number": "VCH-1006",
+            "status": "completed",
+            "payment_method": "bank_transfer",
+            "date": "2025-01-08",
+            "created_at": "2025-01-08T13:40:00Z",
+            "updated_at": "2025-01-08T13:40:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "64aa6a0f-f723-454d-a80c-ddbcd2010107",
+        "fields": {
+            "amount": "600.00",
+            "transaction_type": "deposit",
+            "category": "Khalti Payment",
+            "description": "Payment via Khalti",
+            "account": 0,
+            "voucher_number": "VCH-1007",
+            "status": "completed",
+            "payment_method": "khalti",
+            "date": "2025-01-09",
+            "created_at": "2025-01-09T08:15:00Z",
+            "updated_at": "2025-01-09T08:15:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "b97d673c-0bf2-4a9a-bd8f-cc2d3c990108",
+        "fields": {
+            "amount": "2000.00",
+            "transaction_type": "withdraw",
+            "category": "Supplier Payment",
+            "description": "Paid supplier for raw materials",
+            "account": 3,
+            "voucher_number": "VCH-1008",
+            "status": "completed",
+            "payment_method": "bank_transfer",
+            "date": "2025-01-10",
+            "created_at": "2025-01-10T16:00:00Z",
+            "updated_at": "2025-01-10T16:00:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "d23b7619-e20f-4b91-a8e4-80f2f8100109",
+        "fields": {
+            "amount": "750.00",
+            "transaction_type": "deposit",
+            "category": "IMEPay Payment",
+            "description": "Received payment via IMEPay",
+            "account": 4,
+            "voucher_number": "VCH-1009",
+            "status": "completed",
+            "payment_method": "imepay",
+            "date": "2025-01-12",
+            "created_at": "2025-01-12T10:45:00Z",
+            "updated_at": "2025-01-12T10:45:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "d5821f56-a97e-492c-80a2-b18023e40110",
+        "fields": {
+            "amount": "500.00",
+            "transaction_type": "withdraw",
+            "category": "Maintenance",
+            "description": "Printer repair",
+            "account": 7,
+            "voucher_number": "VCH-1010",
+            "status": "pending",
+            "payment_method": "cash",
+            "date": "2025-01-12",
+            "created_at": "2025-01-12T14:10:00Z",
+            "updated_at": "2025-01-12T14:10:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "1deeb8ae-3c17-4152-9850-7a93c1e10111",
+        "fields": {
+            "amount": "1900.00",
+            "transaction_type": "deposit",
+            "category": "ConnectIPS Payment",
+            "description": "Customer paid via ConnectIPS",
+            "account": 6,
+            "voucher_number": "VCH-1011",
+            "status": "completed",
+            "payment_method": "connect_ips",
+            "date": "2025-01-13",
+            "created_at": "2025-01-13T11:05:00Z",
+            "updated_at": "2025-01-13T11:05:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "23acaf2b-ae39-422f-bd2d-f112e2c40112",
+        "fields": {
+            "amount": "300.00",
+            "transaction_type": "withdraw",
+            "category": "Fuel Expense",
+            "description": "Motorbike refueling",
+            "account": 2,
+            "voucher_number": "VCH-1012",
+            "status": "completed",
+            "payment_method": "cash",
+            "date": "2025-01-14",
+            "created_at": "2025-01-14T09:20:00Z",
+            "updated_at": "2025-01-14T09:20:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "5a78a2cc-a983-4a60-b006-f622c1aa0113",
+        "fields": {
+            "amount": "1100.00",
+            "transaction_type": "deposit",
+            "category": "Online Sale",
+            "description": "Received from online order",
+            "account": 0,
+            "voucher_number": "VCH-1013",
+            "status": "completed",
+            "payment_method": "fonepay",
+            "date": "2025-01-15",
+            "created_at": "2025-01-15T12:00:00Z",
+            "updated_at": "2025-01-15T12:00:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "eaed4e9b-eed8-4d98-b56a-b2b8e3f00114",
+        "fields": {
+            "amount": "2500.00",
+            "transaction_type": "withdraw",
+            "category": "Inventory Purchase",
+            "description": "Bought stock for store",
+            "account": 3,
+            "voucher_number": "VCH-1014",
+            "status": "completed",
+            "payment_method": "bank_transfer",
+            "date": "2025-01-15",
+            "created_at": "2025-01-15T14:40:00Z",
+            "updated_at": "2025-01-15T14:40:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "0d848ebc-c366-4a58-80a7-419d47410115",
+        "fields": {
+            "amount": "650.00",
+            "transaction_type": "deposit",
+            "category": "Misc Income",
+            "description": "Refund received",
+            "account": 4,
+            "voucher_number": "VCH-1015",
+            "status": "completed",
+            "payment_method": "cash",
+            "date": "2025-01-16",
+            "created_at": "2025-01-16T10:10:00Z",
+            "updated_at": "2025-01-16T10:10:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "cff9ad7a-cdd7-4efa-9074-f88092f10116",
+        "fields": {
+            "amount": "1300.00",
+            "transaction_type": "withdraw",
+            "category": "Internet Bill",
+            "description": "Monthly internet subscription",
+            "account": 7,
+            "voucher_number": "VCH-1016",
+            "status": "completed",
+            "payment_method": "bank_transfer",
+            "date": "2025-01-17",
+            "created_at": "2025-01-17T09:30:00Z",
+            "updated_at": "2025-01-17T09:30:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "ac09e241-19d7-4b83-adbe-32aaa0110117",
+        "fields": {
+            "amount": "5000.00",
+            "transaction_type": "deposit",
+            "category": "Large Customer Payment",
+            "description": "Corporate client settlement",
+            "account": 6,
+            "voucher_number": "VCH-1017",
+            "status": "completed",
+            "payment_method": "bank_transfer",
+            "date": "2025-01-18",
+            "created_at": "2025-01-18T15:20:00Z",
+            "updated_at": "2025-01-18T15:20:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "d2918c30-5db3-4765-bee2-995ac7010118",
+        "fields": {
+            "amount": "400.00",
+            "transaction_type": "withdraw",
+            "category": "Meals",
+            "description": "Team lunch expense",
+            "account": 2,
+            "voucher_number": "VCH-1018",
+            "status": "completed",
+            "payment_method": "cash",
+            "date": "2025-01-19",
+            "created_at": "2025-01-19T13:50:00Z",
+            "updated_at": "2025-01-19T13:50:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "d48068db-63d5-48b0-ac0d-f0b531810119",
+        "fields": {
+            "amount": "1800.00",
+            "transaction_type": "deposit",
+            "category": "Service Income",
+            "description": "Received for consulting service",
+            "account": 0,
+            "voucher_number": "VCH-1019",
+            "status": "completed",
+            "payment_method": "cash",
+            "date": "2025-01-20",
+            "created_at": "2025-01-20T11:30:00Z",
+            "updated_at": "2025-01-20T11:30:00Z"
+        }
+    },
+    {
+        "model": "transaction.transaction",
+        "pk": "0ed36668-39d7-4fa6-a622-355f22010120",
+        "fields": {
+            "amount": "2750.00",
+            "transaction_type": "withdraw",
+            "category": "Equipment Purchase",
+            "description": "Purchased new office chair",
+            "account": 0,
+            "voucher_number": "VCH-1020",
+            "status": "completed",
+            "payment_method": "bank_transfer",
+            "date": "2025-01-21",
+            "created_at": "2025-01-21T10:00:00Z",
+            "updated_at": "2025-01-21T10:00:00Z"
+        }
+    }
+]

@@ -1,4 +1,4 @@
-import { Filter, Plus, Search } from "lucide-react";
+import { Check, Filter, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -37,7 +37,6 @@ export type AccountsFiltersProps = {
   onResetFilters: () => void;
   hasChanges: boolean;
   hasAppliedFilters: boolean;
-  onAddAccount: () => void;
 };
 
 export function AccountsFilters({
@@ -47,21 +46,19 @@ export function AccountsFilters({
   onResetFilters,
   hasChanges,
   hasAppliedFilters,
-  onAddAccount,
 }: AccountsFiltersProps) {
   return (
-    <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1 sm:max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search accounts..."
-            value={filters.search}
-            onChange={(e) => onFiltersChange({ search: e.target.value })}
-            className="pl-9"
-          />
-        </div>
-
+    <div className="flex w-full flex-col gap-3 sm:flex-row  sm:items-center ">
+      <div className="relative w-full sm:max-w-sm">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          placeholder="Search accounts..."
+          value={filters.search}
+          onChange={(e) => onFiltersChange({ search: e.target.value })}
+          className="pl-9"
+        />
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Select
           value={filters.type}
           onValueChange={(value: AccountTypeChoices | "all") =>
@@ -100,31 +97,29 @@ export function AccountsFilters({
             ))}
           </SelectContent>
         </Select>
-
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           type="button"
-          className="sm:w-auto"
+          className="w-full sm:w-auto"
           onClick={onApplyFilters}
           disabled={!hasChanges}
         >
+          <Check />
           Apply
         </Button>
 
         <Button
           type="button"
           variant="outline"
-          className="sm:w-auto"
+          className="w-full sm:w-auto"
           onClick={onResetFilters}
           disabled={!hasAppliedFilters && !hasChanges}
         >
+          <X />
           Reset
         </Button>
       </div>
-
-      <Button onClick={onAddAccount} className="gap-2">
-        <Plus className="h-4 w-4" />
-        Add Account
-      </Button>
     </div>
   );
 }

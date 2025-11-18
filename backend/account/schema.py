@@ -11,6 +11,11 @@ class AccountSchema(Schema):
     opening_balance: float
     is_active: bool
 
+class AccountSelectSchema(Schema):
+    id: int
+    name: str
+
+
 class AccountReadSchema(AccountSchema):
     created_at: datetime | None = None
     updated_at: datetime | None = None

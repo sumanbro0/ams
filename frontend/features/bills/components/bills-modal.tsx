@@ -1,8 +1,7 @@
 "use client";
 
-import type React from "react";
-
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
+import { useForm, Controller } from "react-hook-form";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -21,81 +19,113 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSet,
+  FieldLegend,
+} from "@/components/ui/field";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
-type Bill = {
-  id: string;
-  billNumber: string;
-  vendorName: string;
-  amount: number;
-  dueDate: string;
-  issueDate: string;
-  status: "unpaid" | "paid" | "overdue" | "cancelled";
-  notes: string;
-  paymentDetails?: {
-    paidDate: string;
-    paymentMethod: string;
-    transactionId: string;
-    notes: string;
-  };
-};
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { BillCreateSchema, BillSchema } from "@/client";
+import { useCreateBillMutation, useUpdateBillMutation } from "../use-api";
+import { toast } from "sonner";
+import { Spinner } from "@/components/ui/spinner";
 
 type BillModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  bill: Bill | null;
-  onSave: (bill: Omit<Bill, "id">) => void;
-  onDelete: (id: string) => void;
+  bill: BillSchema | null;
 };
 
-export function BillModal({
-  open,
-  onOpenChange,
-  bill,
-  onSave,
-  onDelete,
-}: BillModalProps) {
-  const [formData, setFormData] = useState({
-    billNumber: "",
-    vendorName: "",
-    amount: "",
-    dueDate: "",
-    issueDate: new Date().toISOString().split("T")[0],
-    status: "unpaid" as Bill["status"],
-    notes: "",
+export function BillModal({ open, onOpenChange, bill }: BillModalProps) {
+  const createBillMutation = useCreateBillMutation();
+  const updateBillMutation = useUpdateBillMutation();
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<BillCreateSchema>({
+    defaultValues: {
+      bill_number: `BILL-${Date.now().toString().slice(-6)}`,
+      vendor_name: "",
+      amount: 0,
+      status: "unpaid",
+      note: "",
+      due_date: new Date().toISOString().split("T")[0],
+      issue_date: new Date().toISOString().split("T")[0],
+    },
   });
 
-  useEffect(() => {
+  // useEffect(() => {
+  //   if (bill) {
+  //     reset({
+  //       bill_number: bill.bill_number,
+  //       vendor_name: bill.vendor_name,
+  //       amount: bill.amount,
+  //       status: bill.status,
+  //       note: bill.note || "",
+  //       due_date: bill.due_date,
+  //       issue_date: bill.issue_date,
+  //     });
+  //   } else {
+  //     reset({
+  //       bill_number: `BILL-${Date.now().toString().slice(-6)}`,
+  //       vendor_name: "",
+  //       amount: 0,
+  //       status: "unpaid",
+  //       note: "",
+  //       due_date: new Date().toISOString().split("T")[0],
+  //       issue_date: new Date().toISOString().split("T")[0],
+  //     });
+  //   }
+  // }, [bill, reset]);
+
+  const onFormSubmit = (data: BillCreateSchema) => {
+    const formattedData = {
+      ...data,
+      due_date: new Date(data.due_date).toISOString().split("T")[0],
+      issue_date: new Date(data.issue_date).toISOString().split("T")[0],
+    };
+
+    console.log("Formatted", formattedData.due_date);
     if (bill) {
-      setFormData({
-        billNumber: bill.billNumber,
-        vendorName: bill.vendorName,
-        amount: bill.amount.toString(),
-        dueDate: bill.dueDate,
-        issueDate: bill.issueDate,
-        status: bill.status,
-        notes: bill.notes,
-      });
+      updateBillMutation.mutate(
+        { id: bill.id, data: formattedData },
+        {
+          onSuccess: () => {
+            toast.success("Bill updated successfully");
+            onOpenChange(false);
+          },
+          onError: (error) => {
+            toast.error(error.message);
+          },
+        }
+      );
     } else {
-      setFormData({
-        billNumber: `BILL-${Date.now().toString().slice(-6)}`,
-        vendorName: "",
-        amount: "",
-        dueDate: "",
-        issueDate: new Date().toISOString().split("T")[0],
-        status: "unpaid",
-        notes: "",
+      createBillMutation.mutate(formattedData, {
+        onSuccess: () => {
+          toast.success("Bill created successfully");
+          onOpenChange(false);
+        },
+        onError: (error) => {
+          toast.error(error.message);
+        },
       });
     }
-  }, [bill, open]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave({
-      ...formData,
-      amount: Number.parseFloat(formData.amount),
-      paymentDetails: bill?.paymentDetails,
-    });
   };
 
   return (
@@ -105,170 +135,242 @@ export function BillModal({
           <DialogTitle>{bill ? "Edit Bill" : "Add Bill"}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col">
+        <form onSubmit={handleSubmit(onFormSubmit)} className="flex flex-col">
           <ScrollArea
             className="flex-1 px-6"
             style={{ maxHeight: "calc(90vh - 140px)" }}
           >
-            <div className="space-y-4 pb-6">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="billNumber">Bill Number</Label>
-                  <Input
-                    id="billNumber"
-                    value={formData.billNumber}
-                    onChange={(e) =>
-                      setFormData({ ...formData, billNumber: e.target.value })
-                    }
-                    required
-                  />
-                </div>
+            <FieldGroup className="space-y-6 pb-6">
+              <FieldSet>
+                <FieldLegend>Bill Information</FieldLegend>
 
-                <div className="space-y-2">
-                  <Label htmlFor="vendorName">Vendor Name</Label>
-                  <Input
-                    id="vendorName"
-                    value={formData.vendorName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, vendorName: e.target.value })
-                    }
-                    placeholder="Enter vendor name"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="amount">Amount</Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={formData.amount}
-                    onChange={(e) =>
-                      setFormData({ ...formData, amount: e.target.value })
-                    }
-                    placeholder="0.00"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
-                  <Select
-                    value={formData.status}
-                    onValueChange={(value: Bill["status"]) =>
-                      setFormData({ ...formData, status: value })
-                    }
-                  >
-                    <SelectTrigger id="status" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="unpaid">Unpaid</SelectItem>
-                      <SelectItem value="paid">Paid</SelectItem>
-                      <SelectItem value="overdue">Overdue</SelectItem>
-                      <SelectItem value="cancelled">Cancelled</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="issueDate">Issue Date</Label>
-                  <Input
-                    id="issueDate"
-                    type="date"
-                    value={formData.issueDate}
-                    onChange={(e) =>
-                      setFormData({ ...formData, issueDate: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="dueDate">Due Date</Label>
-                  <Input
-                    id="dueDate"
-                    type="date"
-                    value={formData.dueDate}
-                    onChange={(e) =>
-                      setFormData({ ...formData, dueDate: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes</Label>
-                <Textarea
-                  id="notes"
-                  value={formData.notes}
-                  onChange={(e) =>
-                    setFormData({ ...formData, notes: e.target.value })
-                  }
-                  placeholder="Additional notes about this bill..."
-                  rows={4}
-                />
-              </div>
-
-              {bill?.paymentDetails && (
-                <div className="rounded-lg border bg-muted/50 p-4 space-y-2">
-                  <h4 className="font-semibold text-sm">Payment Details</h4>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div>
-                      <span className="text-muted-foreground">Paid Date:</span>{" "}
-                      {new Date(
-                        bill.paymentDetails.paidDate
-                      ).toLocaleDateString()}
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground">Method:</span>{" "}
-                      {bill.paymentDetails.paymentMethod}
-                    </div>
-                    <div className="col-span-2">
-                      <span className="text-muted-foreground">
-                        Transaction ID:
-                      </span>{" "}
-                      {bill.paymentDetails.transactionId}
-                    </div>
-                    {bill.paymentDetails.notes && (
-                      <div className="col-span-2">
-                        <span className="text-muted-foreground">Notes:</span>{" "}
-                        {bill.paymentDetails.notes}
-                      </div>
+                <FieldGroup className="grid gap-6 md:grid-cols-2">
+                  <Controller
+                    name="bill_number"
+                    control={control}
+                    rules={{ required: "Bill number is required" }}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="billNumber">
+                          Bill Number
+                        </FieldLabel>
+                        <FieldContent>
+                          <Input id="billNumber" {...field} />
+                          {errors.bill_number && (
+                            <FieldError
+                              errors={[{ message: errors.bill_number.message }]}
+                            />
+                          )}
+                        </FieldContent>
+                      </Field>
                     )}
-                  </div>
-                </div>
-              )}
-            </div>
+                  />
+
+                  <Controller
+                    name="vendor_name"
+                    control={control}
+                    rules={{ required: "Vendor name is required" }}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="vendor_name">
+                          Vendor Name
+                        </FieldLabel>
+                        <FieldContent>
+                          <Input
+                            id="vendor_name"
+                            placeholder="Enter vendor name"
+                            {...field}
+                          />
+                          {errors.vendor_name && (
+                            <FieldError
+                              errors={[{ message: errors.vendor_name.message }]}
+                            />
+                          )}
+                        </FieldContent>
+                      </Field>
+                    )}
+                  />
+
+                  <Controller
+                    name="amount"
+                    control={control}
+                    rules={{ required: "Amount is required" }}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="amount">Amount</FieldLabel>
+                        <FieldContent>
+                          <Input
+                            id="amount"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                            {...field}
+                            onChange={(e) =>
+                              field.onChange(parseFloat(e.target.value) || 0)
+                            }
+                          />
+                          {errors.amount && (
+                            <FieldError
+                              errors={[{ message: errors.amount.message }]}
+                            />
+                          )}
+                        </FieldContent>
+                      </Field>
+                    )}
+                  />
+
+                  <Controller
+                    name="status"
+                    control={control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="status">Status</FieldLabel>
+                        <FieldContent>
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
+                            <SelectTrigger id="status" className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="unpaid">Unpaid</SelectItem>
+                              <SelectItem value="paid">Paid</SelectItem>
+                              <SelectItem value="overdue">Overdue</SelectItem>
+                              <SelectItem value="cancelled">
+                                Cancelled
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FieldContent>
+                      </Field>
+                    )}
+                  />
+
+                  <Controller
+                    name="issue_date"
+                    control={control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="issue_date">Issue Date</FieldLabel>
+                        <FieldContent>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className={cn(
+                                  "w-full justify-start text-left font-normal",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {field.value ? (
+                                  format(new Date(field.value), "PPP")
+                                ) : (
+                                  <span>Pick a date</span>
+                                )}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                              <Calendar
+                                mode="single"
+                                selected={new Date(field.value)}
+                                onSelect={(date) => field.onChange(date)}
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </FieldContent>
+                      </Field>
+                    )}
+                  />
+
+                  <Controller
+                    name="due_date"
+                    control={control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="due_date">Due Date</FieldLabel>
+                        <FieldContent>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className={cn(
+                                  "w-full justify-start text-left font-normal",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {field.value ? (
+                                  format(new Date(field.value), "PPP")
+                                ) : (
+                                  <span>Pick a date</span>
+                                )}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                              <Calendar
+                                mode="single"
+                                selected={new Date(field.value)}
+                                onSelect={(date) => field.onChange(date)}
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </FieldContent>
+                      </Field>
+                    )}
+                  />
+                </FieldGroup>
+
+                <FieldGroup className="mt-6">
+                  <Controller
+                    name="note"
+                    control={control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="notes">Notes</FieldLabel>
+                        <FieldDescription>
+                          Additional notes about this bill
+                        </FieldDescription>
+                        <FieldContent>
+                          <Textarea
+                            id="note"
+                            placeholder="Additional notes about this bill..."
+                            rows={4}
+                            {...field}
+                            value={field.value?.toString()}
+                          />
+                        </FieldContent>
+                      </Field>
+                    )}
+                  />
+                </FieldGroup>
+              </FieldSet>
+            </FieldGroup>
           </ScrollArea>
 
           <DialogFooter className="px-6 pb-6 pt-4 border-t">
-            <div className="flex w-full justify-between">
-              {bill && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  onClick={() => {
-                    onDelete(bill.id);
-                    onOpenChange(false);
-                  }}
-                >
-                  Delete
-                </Button>
-              )}
-              <div className="flex gap-2 ml-auto">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit">Save Bill</Button>
-              </div>
+            <div className="flex gap-2 ml-auto">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={
+                  createBillMutation.isPending || updateBillMutation.isPending
+                }
+              >
+                {createBillMutation.isPending ||
+                updateBillMutation.isPending ? (
+                  <Spinner />
+                ) : null}
+                {bill ? "Save" : "Create"} Bill
+              </Button>
             </div>
           </DialogFooter>
         </form>

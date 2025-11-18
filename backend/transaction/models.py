@@ -1,3 +1,42 @@
+from email.policy import default
+import uuid
 from django.db import models
-
+from account.models import Account
 # Create your models here.
+class TransactionType(models.TextChoices):
+    DEPOSIT='deposit'
+    WITHDRAW='withdraw'
+
+
+class TransactionStatus(models.TextChoices):
+    PENDING='pending'
+    COMPLETED='completed'
+    FAILED='failed'
+
+class PaymentMethod(models.TextChoices):
+    CASH='cash'
+    BANK_TRANSFER='bank_transfer'
+    ESEWA='esewa'
+    KHALTI='khalti'
+    FONEPAY='fonepay'
+    IMEPAY='imepay'
+    CONNECT_IPS='connect_ips'
+    OTHER='other'
+    
+class Transaction(models.Model):
+    id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
+    amount=models.DecimalField(max_digits=10,decimal_places=2)
+    transaction_type=models.CharField(max_length=20,choices=TransactionType.choices)
+    category=models.CharField(max_length=100)
+    description=models.TextField()
+    account=models.ForeignKey(Account,on_delete=models.CASCADE)
+    voucher_number=models.CharField(max_length=100)
+    status=models.CharField(max_length=20,choices=TransactionStatus.choices)
+    receipt=models.FileField(upload_to='receipts',blank=True,null=True)
+    payment_method=models.CharField(max_length=20,choices=PaymentMethod.choices)
+    date=models.DateField()
+    created_at=models.DateTimeField(auto_now_add=True)
+    updated_at=models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.amount} {self.transaction_type} {self.category}"

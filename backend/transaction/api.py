@@ -1,7 +1,53 @@
-from ninja import Router
+from typing import Optional
+import uuid
+from ninja import File, Router,Query, UploadedFile
+from ninja.errors import HttpError
+from ninja.pagination import paginate,PageNumberPagination
+from .models import Transaction
+from .schema import TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter
+from schemas import UuidSchema,SuccessSchema
+from utils.auth import JWTAuth
 
-router = Router()
+router = Router(auth=JWTAuth())
 
-@router.get("/")
-def transaction(request):
-    return {"message": "Transaction"}
+@router.get("/",response=list[TransactionReadSchema],operation_id="get_transactions")
+@paginate(PageNumberPagination)
+def transaction(request,filters:Query[TransactionFilter]):
+    try:
+        return filters.filter(Transaction.objects.all().order_by('-updated_at','-created_at'))
+    except Exception as e:
+        raise HttpError(400,f"Transaction retrieval failed: {str(e)}")
+    
+
+
+@router.post("/",response={200:SuccessSchema[UuidSchema]},operation_id="create_transaction")
+def create_transaction(request,data:TransactionWriteSchema,receipt:UploadedFile=File(...)):
+    try:
+        trans=Transaction.objects.create(**data.dict(exclude={"account"}),receipt=receipt,account_id=data.account)
+        return 200,SuccessSchema(detail="Transaction created successfully",data=UuidSchema(id=trans.id))
+    except Exception as e:
+        raise HttpError(400,f"Transaction creation failed: {str(e)}")
+
+
+@router.put("/{id}",response={200:SuccessSchema[UuidSchema]},operation_id="update_transaction")
+def update_transaction(request,id:uuid.UUID,data:TransactionUpdateSchema,receipt:Optional[UploadedFile]=File(None)):
+    try:
+        transaction=Transaction.objects.get(id=id)
+        for key,value in data.dict(exclude_unset=True,exclude={"account"}).items():
+            setattr(transaction,key,value)
+        if data.account:
+            transaction.account_id=data.account
+        transaction.receipt=receipt or transaction.receipt
+        transaction.save()
+        return 200,SuccessSchema(detail="Transaction updated successfully",data=UuidSchema(id=id))
+    except Exception as e:
+        raise HttpError(400,f"Transaction update failed: {str(e)}")
+
+@router.delete("/{id}",response={200:SuccessSchema[UuidSchema]},operation_id="delete_transaction")
+def delete_transaction(request,id:uuid.UUID):
+    try:
+        transaction=Transaction.objects.get(id=id)
+        transaction.delete()
+        return 200,SuccessSchema(detail="Transaction deleted successfully",data=UuidSchema(id=id))
+    except Exception as e:
+        raise HttpError(400,f"Transaction deletion failed: {str(e)}")

@@ -54,17 +54,13 @@ const AccountsDataSection = memo(function AccountsDataSection({
 
   return (
     <>
-      <div className="mb-4 text-sm text-muted-foreground">
-        Showing {accounts?.items.length ?? 0} of {totalCount} accounts
-      </div>
-
       <AccountsTable accounts={accounts?.items ?? []} onEdit={onEditAccount} />
-
       {totalCount > 0 && (
         <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
-          <div>
-            Page {page} of {totalPages}
-          </div>
+          <p>
+            Page {page} of {totalPages}, Showing {accounts?.items.length ?? 0}{" "}
+            of {totalCount} accounts
+          </p>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -85,7 +81,6 @@ const AccountsDataSection = memo(function AccountsDataSection({
           </div>
         </div>
       )}
-      <AccountsSummary />
     </>
   );
 });
@@ -139,26 +134,31 @@ export function AccountsClient() {
 
   return (
     <>
-      <AccountsHeader />
+      <AccountsHeader onAddAccount={handleAddAccount} />
 
-      <AccountsFilters
-        filters={draftFilters}
-        onFiltersChange={handleFiltersChange}
-        onApplyFilters={handleApplyFilters}
-        onResetFilters={handleResetFilters}
-        hasChanges={hasChanges}
-        hasAppliedFilters={hasAppliedFilters}
-        onAddAccount={handleAddAccount}
-      />
-
-      <Suspense fallback={<AccountsTableSkeleton />}>
-        <AccountsDataSection
-          filters={appliedFilters}
-          onEditAccount={handleEditAccount}
-          page={page}
-          pageSize={pageSize}
-          onPageChange={handlePageChange}
+      <div className="space-y-6 rounded-xl border bg-card p-6 shadow-sm">
+        <AccountsFilters
+          filters={draftFilters}
+          onFiltersChange={handleFiltersChange}
+          onApplyFilters={handleApplyFilters}
+          onResetFilters={handleResetFilters}
+          hasChanges={hasChanges}
+          hasAppliedFilters={hasAppliedFilters}
         />
+
+        <Suspense fallback={<AccountsTableSkeleton />}>
+          <AccountsDataSection
+            filters={appliedFilters}
+            onEditAccount={handleEditAccount}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={handlePageChange}
+          />
+        </Suspense>
+      </div>
+
+      <Suspense fallback={<AccountsSummarySkeleton />}>
+        <AccountsSummary />
       </Suspense>
 
       <AccountDialog

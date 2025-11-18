@@ -1,5 +1,6 @@
 from ninja import Schema
 from typing import TypeVar,Generic
+import uuid
 T=TypeVar('T')
 class ErrorSchema(Schema):
     detail: str
@@ -15,3 +16,9 @@ class FileSchema(Schema):
 
 class IdSchema(Schema):
     id: int
+
+class UuidSchema(Schema):
+    id: uuid.UUID
+
+class SidSchema(Schema):
+    id: str

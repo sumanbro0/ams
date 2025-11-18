@@ -69,7 +69,6 @@ export function AccountsTableSkeleton() {
           </TableBody>
         </Table>
       </div>
-      <AccountsSummarySkeleton />
     </>
   );
 }

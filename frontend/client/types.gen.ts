@@ -98,6 +98,372 @@ export type UserSchema = {
 };
 
 /**
+ * BillFilter
+ */
+export type BillFilter = {
+    /**
+     * Query
+     */
+    query?: string | null;
+    status?: BillStatus | null;
+};
+
+/**
+ * BillStatus
+ */
+export type BillStatus = 'unpaid' | 'paid' | 'overdue' | 'cancelled';
+
+/**
+ * Input
+ */
+export type Input = {
+    /**
+     * Page
+     */
+    page?: number;
+    /**
+     * Page Size
+     */
+    page_size?: number | null;
+};
+
+/**
+ * BillSchema
+ */
+export type BillSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Bill Number
+     */
+    bill_number: string;
+    /**
+     * Vendor Name
+     */
+    vendor_name: string;
+    /**
+     * Amount
+     */
+    amount: number;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Issue Date
+     */
+    issue_date: string;
+    status: BillStatus;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * PagedBillSchema
+ */
+export type PagedBillSchema = {
+    /**
+     * Items
+     */
+    items: Array<BillSchema>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * IdSchema
+ */
+export type IdSchema = {
+    /**
+     * Id
+     */
+    id: number;
+};
+
+/**
+ * SuccessSchema[IdSchema]
+ */
+export type SuccessSchemaIdSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: IdSchema;
+};
+
+/**
+ * BillCreateSchema
+ */
+export type BillCreateSchema = {
+    /**
+     * Bill Number
+     */
+    bill_number: string;
+    /**
+     * Vendor Name
+     */
+    vendor_name: string;
+    /**
+     * Amount
+     */
+    amount: number;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Issue Date
+     */
+    issue_date: string;
+    status: BillStatus;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * BillUpdateSchema
+ */
+export type BillUpdateSchema = {
+    /**
+     * Bill Number
+     */
+    bill_number?: string | null;
+    /**
+     * Vendor Name
+     */
+    vendor_name?: string | null;
+    /**
+     * Amount
+     */
+    amount?: number | null;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+    /**
+     * Issue Date
+     */
+    issue_date?: string | null;
+    status?: BillStatus | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * PaymentMethod
+ */
+export type PaymentMethod = 'cash' | 'bank_transfer' | 'esewa' | 'khalti' | 'fonepay' | 'imepay' | 'connect_ips' | 'other';
+
+/**
+ * TransactionFilter
+ */
+export type TransactionFilter = {
+    /**
+     * Query
+     */
+    query?: string | null;
+    transaction_type?: TransactionType | null;
+    method?: PaymentMethod | null;
+    /**
+     * Date From
+     */
+    date_from?: string | null;
+    /**
+     * Date To
+     */
+    date_to?: string | null;
+};
+
+/**
+ * TransactionType
+ */
+export type TransactionType = 'deposit' | 'withdraw';
+
+/**
+ * PagedTransactionReadSchema
+ */
+export type PagedTransactionReadSchema = {
+    /**
+     * Items
+     */
+    items: Array<TransactionReadSchema>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * RelatedAccountRead
+ */
+export type RelatedAccountRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * TransactionReadSchema
+ */
+export type TransactionReadSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Amount
+     */
+    amount: number;
+    transaction_type: TransactionType;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Description
+     */
+    description: string;
+    account: RelatedAccountRead;
+    /**
+     * Voucher Number
+     */
+    voucher_number: string;
+    status: TransactionStatus;
+    /**
+     * Receipt
+     */
+    receipt?: string | null;
+    payment_method: PaymentMethod;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * TransactionStatus
+ */
+export type TransactionStatus = 'pending' | 'completed' | 'failed';
+
+/**
+ * SuccessSchema[UuidSchema]
+ */
+export type SuccessSchemaUuidSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: UuidSchema;
+};
+
+/**
+ * UuidSchema
+ */
+export type UuidSchema = {
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * TransactionWriteSchema
+ */
+export type TransactionWriteSchema = {
+    /**
+     * Amount
+     */
+    amount: number;
+    transaction_type: TransactionType;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Account
+     */
+    account: string;
+    /**
+     * Voucher Number
+     */
+    voucher_number: string;
+    status: TransactionStatus;
+    payment_method: PaymentMethod;
+    /**
+     * Date
+     */
+    date: string;
+};
+
+/**
+ * TransactionUpdateSchema
+ */
+export type TransactionUpdateSchema = {
+    /**
+     * Amount
+     */
+    amount?: number | null;
+    transaction_type?: TransactionType | null;
+    /**
+     * Category
+     */
+    category?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Account
+     */
+    account?: string | null;
+    /**
+     * Voucher Number
+     */
+    voucher_number?: string | null;
+    status?: TransactionStatus | null;
+    payment_method?: PaymentMethod | null;
+    /**
+     * Date
+     */
+    date?: string | null;
+};
+
+/**
  * AccountTypeChoices
  */
 export type AccountTypeChoices = 'ASSET' | 'LIABILITY' | 'INCOME' | 'EXPENSE';
@@ -115,20 +481,6 @@ export type AccountsFilter = {
      * Is Active
      */
     is_active?: boolean | null;
-};
-
-/**
- * Input
- */
-export type Input = {
-    /**
-     * Page
-     */
-    page?: number;
-    /**
-     * Page Size
-     */
-    page_size?: number | null;
 };
 
 /**
@@ -185,27 +537,6 @@ export type PagedAccountReadSchema = {
 };
 
 /**
- * IdSchema
- */
-export type IdSchema = {
-    /**
-     * Id
-     */
-    id: number;
-};
-
-/**
- * SuccessSchema[IdSchema]
- */
-export type SuccessSchemaIdSchema = {
-    /**
-     * Detail
-     */
-    detail: string;
-    data: IdSchema;
-};
-
-/**
  * AccountSchema
  */
 export type AccountSchema = {
@@ -234,6 +565,20 @@ export type AccountSchema = {
      * Is Active
      */
     is_active: boolean;
+};
+
+/**
+ * AccountSelectSchema
+ */
+export type AccountSelectSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -371,33 +716,208 @@ export type GetMeResponses = {
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
 
-export type BillingApiBillingData = {
+export type GetBillsData = {
     body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Query
+         */
+        query?: string | null;
+        status?: BillStatus | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number | null;
+    };
+    url: '/api/billing/';
+};
+
+export type GetBillsResponses = {
+    /**
+     * OK
+     */
+    200: PagedBillSchema;
+};
+
+export type GetBillsResponse = GetBillsResponses[keyof GetBillsResponses];
+
+export type CreateBillData = {
+    body: BillCreateSchema;
     path?: never;
     query?: never;
     url: '/api/billing/';
 };
 
-export type BillingApiBillingResponses = {
+export type CreateBillResponses = {
     /**
      * OK
      */
-    200: unknown;
+    200: SuccessSchemaIdSchema;
 };
 
-export type TransactionApiTransactionData = {
+export type CreateBillResponse = CreateBillResponses[keyof CreateBillResponses];
+
+export type DeleteBillData = {
     body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/billing/{id}';
+};
+
+export type DeleteBillResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaIdSchema;
+};
+
+export type DeleteBillResponse = DeleteBillResponses[keyof DeleteBillResponses];
+
+export type UpdateBillData = {
+    body: BillUpdateSchema;
+    path: {
+        /**
+         * Id
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/billing/{id}';
+};
+
+export type UpdateBillResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaIdSchema;
+};
+
+export type UpdateBillResponse = UpdateBillResponses[keyof UpdateBillResponses];
+
+export type GetTransactionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Query
+         */
+        query?: string | null;
+        transaction_type?: TransactionType | null;
+        method?: PaymentMethod | null;
+        /**
+         * Date From
+         */
+        date_from?: string | null;
+        /**
+         * Date To
+         */
+        date_to?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number | null;
+    };
+    url: '/api/transaction/';
+};
+
+export type GetTransactionsResponses = {
+    /**
+     * OK
+     */
+    200: PagedTransactionReadSchema;
+};
+
+export type GetTransactionsResponse = GetTransactionsResponses[keyof GetTransactionsResponses];
+
+export type CreateTransactionData = {
+    /**
+     * MultiPartBodyParams
+     */
+    body: {
+        /**
+         * Receipt
+         */
+        receipt: Blob | File;
+        data: TransactionWriteSchema;
+    };
     path?: never;
     query?: never;
     url: '/api/transaction/';
 };
 
-export type TransactionApiTransactionResponses = {
+export type CreateTransactionResponses = {
     /**
      * OK
      */
-    200: unknown;
+    200: SuccessSchemaUuidSchema;
 };
+
+export type CreateTransactionResponse = CreateTransactionResponses[keyof CreateTransactionResponses];
+
+export type DeleteTransactionData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/transaction/{id}';
+};
+
+export type DeleteTransactionResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaUuidSchema;
+};
+
+export type DeleteTransactionResponse = DeleteTransactionResponses[keyof DeleteTransactionResponses];
+
+export type UpdateTransactionData = {
+    /**
+     * MultiPartBodyParams
+     */
+    body: {
+        /**
+         * Receipt
+         */
+        receipt?: Blob | File | null;
+        data: TransactionUpdateSchema;
+    };
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/transaction/{id}';
+};
+
+export type UpdateTransactionResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaUuidSchema;
+};
+
+export type UpdateTransactionResponse = UpdateTransactionResponses[keyof UpdateTransactionResponses];
 
 export type GetAccountData = {
     body?: never;
@@ -440,19 +960,6 @@ export type CreateAccountData = {
     url: '/api/account/';
 };
 
-export type CreateAccountErrors = {
-    /**
-     * Bad Request
-     */
-    400: ErrorSchema;
-    /**
-     * Unauthorized
-     */
-    401: ErrorSchema;
-};
-
-export type CreateAccountError = CreateAccountErrors[keyof CreateAccountErrors];
-
 export type CreateAccountResponses = {
     /**
      * Created
@@ -462,25 +969,30 @@ export type CreateAccountResponses = {
 
 export type CreateAccountResponse = CreateAccountResponses[keyof CreateAccountResponses];
 
+export type GetSelectAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/account/select';
+};
+
+export type GetSelectAccountResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<AccountSelectSchema>;
+};
+
+export type GetSelectAccountResponse = GetSelectAccountResponses[keyof GetSelectAccountResponses];
+
 export type GetAccountSummaryData = {
     body?: never;
     path?: never;
     query?: never;
     url: '/api/account/summary';
 };
-
-export type GetAccountSummaryErrors = {
-    /**
-     * Bad Request
-     */
-    400: ErrorSchema;
-    /**
-     * Unauthorized
-     */
-    401: ErrorSchema;
-};
-
-export type GetAccountSummaryError = GetAccountSummaryErrors[keyof GetAccountSummaryErrors];
 
 export type GetAccountSummaryResponses = {
     /**
@@ -503,19 +1015,6 @@ export type DeleteAccountData = {
     url: '/api/account/{id}';
 };
 
-export type DeleteAccountErrors = {
-    /**
-     * Bad Request
-     */
-    400: ErrorSchema;
-    /**
-     * Unauthorized
-     */
-    401: ErrorSchema;
-};
-
-export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
-
 export type DeleteAccountResponses = {
     /**
      * No Content
@@ -536,19 +1035,6 @@ export type UpdateAccountData = {
     query?: never;
     url: '/api/account/{id}';
 };
-
-export type UpdateAccountErrors = {
-    /**
-     * Bad Request
-     */
-    400: ErrorSchema;
-    /**
-     * Unauthorized
-     */
-    401: ErrorSchema;
-};
-
-export type UpdateAccountError = UpdateAccountErrors[keyof UpdateAccountErrors];
 
 export type UpdateAccountResponses = {
     /**

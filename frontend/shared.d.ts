@@ -10,3 +10,6 @@ interface JwtPayload {
     username: string;
     role: string;
 }
+interface ServerError extends AxiosError {
+    detail: string
+}

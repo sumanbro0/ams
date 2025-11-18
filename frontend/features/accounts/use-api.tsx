@@ -9,6 +9,7 @@ import {
   deleteAccount,
   getAccount,
   getAccountSummary,
+  getSelectAccount,
   updateAccount,
 } from "@/client";
 import type { AccountSchema, AccountTypeChoices } from "@/client";
@@ -57,6 +58,21 @@ export const useGetAccountsQuery = ({
   return query;
 };
 
+export const useAccountSelectQuery = () => {
+  const query = useQuery({
+    queryKey: ["account-select"],
+    queryFn: async () => {
+      const accounts = await getSelectAccount();
+      if (accounts.error) {
+        console.error(accounts.error);
+        return null;
+      }
+      return accounts.data ?? null;
+    },
+  });
+  return query;
+};
+
 export const useSummaryQuery = () => {
   const query = useSuspenseQuery({
     queryKey: ["summary"],
@@ -79,14 +95,15 @@ export const useCreateAccountMutation = () => {
       const response = await createAccount({
         body: account,
       });
-      if (response.error) {
-        throw response.error.detail;
-      }
+
       return response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["accounts"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["account-select"],
       });
       queryClient.invalidateQueries({
         queryKey: ["summary"],
@@ -112,14 +129,15 @@ export const useUpdateAccountMutation = () => {
           is_active: account.is_active,
         },
       });
-      if (response.error) {
-        throw response.error.detail;
-      }
+
       return response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["accounts"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["account-select"],
       });
       queryClient.invalidateQueries({
         queryKey: ["summary"],
@@ -137,14 +155,15 @@ export const useDeleteAccountMutation = () => {
           id,
         },
       });
-      if (response.error) {
-        throw response.error.detail;
-      }
+
       return response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["accounts"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["account-select"],
       });
       queryClient.invalidateQueries({
         queryKey: ["summary"],
