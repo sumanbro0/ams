@@ -79,3 +79,9 @@ class TransactionFilter(FilterSchema):
         if self.date_to:
             queryset = queryset.filter(date__lte=self.date_to)
         return queryset
+
+
+class TransactionSelectListSchema(Schema):
+    id: UUID
+    category: str
+    description: str

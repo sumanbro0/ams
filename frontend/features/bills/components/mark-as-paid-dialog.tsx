@@ -1,8 +1,8 @@
 "use client";
 
 import type React from "react";
-
 import { useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import {
   Dialog,
   DialogContent,
@@ -12,26 +12,21 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { BillSchema, BillUpdateSchema } from "@/client";
-import { useUpdateBillMutation } from "../use-api";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { BillSchema } from "@/client";
+import { useMarkBillAsPaidMutation } from "../use-api";
 import { toast } from "sonner";
-
-type PaymentDetails = {
-  paidDate: string;
-  paymentMethod: string;
-  transactionId: string;
-  notes: string;
-};
+import { useGetTransactionsList } from "@/features/transactions/use-api";
+import { formatCurrency, cn } from "@/lib/utils";
+import { Check, ChevronsUpDown } from "lucide-react";
 
 type MarkAsPaidDialogProps = {
   open: boolean;
@@ -44,29 +39,23 @@ export function MarkAsPaidDialog({
   onOpenChange,
   bill,
 }: MarkAsPaidDialogProps) {
-  const [formData, setFormData] = useState<PaymentDetails>({
-    paidDate: new Date().toISOString().split("T")[0],
-    paymentMethod: "",
-    transactionId: "",
-    notes: "",
-  });
-
+  const [searchQuery, setSearchQuery] = useState("");
+  const [transactionId, setTransactionId] = useState("");
+  const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const updateBillMutation = useUpdateBillMutation();
+  const [comboboxOpen, setComboboxOpen] = useState(false);
+
+  const debouncedSearch = useDebounce(searchQuery, 300);
+
+  const { data: transactions, isLoading: isLoadingTransactions } =
+    useGetTransactionsList(debouncedSearch);
+  const markAsPaidMutation = useMarkBillAsPaidMutation();
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.paidDate) {
-      newErrors.paidDate = "Payment date is required";
-    }
-
-    if (!formData.paymentMethod) {
-      newErrors.paymentMethod = "Payment method is required";
-    }
-
-    if (!formData.transactionId.trim()) {
-      newErrors.transactionId = "Transaction ID is required";
+    if (!transactionId.trim()) {
+      newErrors.transaction = "Transaction is required";
     }
 
     setErrors(newErrors);
@@ -80,37 +69,22 @@ export function MarkAsPaidDialog({
       return;
     }
 
-    // Combine payment notes with existing bill notes
-    const updatedNote = formData.notes
-      ? `${bill.note || ""}\n\nPayment Details (${
-          formData.paidDate
-        }):\nMethod: ${formData.paymentMethod}\nTransaction ID: ${
-          formData.transactionId
-        }\nNotes: ${formData.notes}`.trim()
-      : `${bill.note || ""}\n\nPayment Details (${
-          formData.paidDate
-        }):\nMethod: ${formData.paymentMethod}\nTransaction ID: ${
-          formData.transactionId
-        }`.trim();
-
-    const updateData: BillUpdateSchema = {
-      status: "paid",
-      note: updatedNote,
-    };
-
-    updateBillMutation.mutate(
-      { id: bill.id, data: updateData },
+    markAsPaidMutation.mutate(
+      {
+        id: bill.id,
+        data: {
+          transaction: transactionId,
+          note: note.trim() || null,
+        },
+      },
       {
         onSuccess: () => {
           onOpenChange(false);
           toast.success("Bill marked as paid successfully");
           // Reset form
-          setFormData({
-            paidDate: new Date().toISOString().split("T")[0],
-            paymentMethod: "",
-            transactionId: "",
-            notes: "",
-          });
+          setTransactionId("");
+          setNote("");
+          setSearchQuery("");
           setErrors({});
         },
         onError: (error) => {
@@ -120,7 +94,9 @@ export function MarkAsPaidDialog({
     );
   };
 
-  const isLoading = updateBillMutation.isPending;
+  const isLoading = markAsPaidMutation.isPending;
+
+  const selectedTransaction = transactions?.find((t) => t.id === transactionId);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -128,7 +104,7 @@ export function MarkAsPaidDialog({
         <DialogHeader>
           <DialogTitle>Mark Bill as Paid</DialogTitle>
           <DialogDescription>
-            Record payment details for this bill
+            Select the transaction used to pay this bill
           </DialogDescription>
         </DialogHeader>
 
@@ -149,99 +125,117 @@ export function MarkAsPaidDialog({
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Amount:</span>
                     <span className="font-medium text-lg">
-                      ${bill.amount.toFixed(2)}
+                      {formatCurrency(bill.amount ?? 0)}
                     </span>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Payment Details */}
+            {/* Transaction Combobox */}
             <div className="space-y-2">
-              <Label htmlFor="paidDate">
-                Payment Date <span className="text-destructive">*</span>
+              <Label htmlFor="transaction">
+                Transaction <span className="text-destructive">*</span>
               </Label>
-              <Input
-                id="paidDate"
-                type="date"
-                value={formData.paidDate}
-                onChange={(e) =>
-                  setFormData({ ...formData, paidDate: e.target.value })
-                }
-                className={errors.paidDate ? "border-destructive" : ""}
-                disabled={isLoading}
-              />
-              {errors.paidDate && (
-                <p className="text-sm text-destructive">{errors.paidDate}</p>
+              <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={comboboxOpen}
+                    className={cn(
+                      "w-full justify-between h-12",
+                      errors.transaction && "border-destructive",
+                      !transactionId && "text-muted-foreground"
+                    )}
+                    disabled={isLoading || isLoadingTransactions}
+                  >
+                    {selectedTransaction ? (
+                      <div className="flex flex-col items-start text-left">
+                        <span className="font-medium">
+                          {selectedTransaction.category}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {selectedTransaction.description}
+                        </span>
+                      </div>
+                    ) : (
+                      "Select a transaction"
+                    )}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[400px] p-0">
+                  <div className="p-2 border-b">
+                    <Input
+                      placeholder="Search by category or description..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="h-9"
+                    />
+                  </div>
+                  <div className="max-h-[300px] overflow-y-auto">
+                    {isLoadingTransactions ? (
+                      <div className="p-2 space-y-2">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                      </div>
+                    ) : transactions && transactions.length > 0 ? (
+                      <div className="p-1">
+                        {transactions.map((transaction) => (
+                          <button
+                            key={transaction.id}
+                            type="button"
+                            onClick={() => {
+                              setTransactionId(transaction.id);
+                              setComboboxOpen(false);
+                              setErrors({});
+                            }}
+                            className={cn(
+                              "w-full flex items-start gap-2 px-2 py-2 text-left rounded-sm hover:bg-accent transition-colors",
+                              transactionId === transaction.id && "bg-accent"
+                            )}
+                          >
+                            <Check
+                              className={cn(
+                                "h-4 w-4 mt-0.5 shrink-0",
+                                transactionId === transaction.id
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              )}
+                            />
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="font-medium truncate">
+                                {transaction.category}
+                              </span>
+                              <span className="text-xs text-muted-foreground truncate">
+                                {transaction.description}
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-6 text-center text-sm text-muted-foreground">
+                        No transactions found.
+                      </div>
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
+              {errors.transaction && (
+                <p className="text-sm text-destructive">{errors.transaction}</p>
               )}
             </div>
 
+            {/* Note Field */}
             <div className="space-y-2">
-              <Label htmlFor="paymentMethod">
-                Payment Method <span className="text-destructive">*</span>
-              </Label>
-              <Select
-                value={formData.paymentMethod}
-                onValueChange={(value) =>
-                  setFormData({ ...formData, paymentMethod: value })
-                }
-                disabled={isLoading}
-              >
-                <SelectTrigger
-                  id="paymentMethod"
-                  className={`w-full ${
-                    errors.paymentMethod ? "border-destructive" : ""
-                  }`}
-                >
-                  <SelectValue placeholder="Select payment method" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="Credit Card">Credit Card</SelectItem>
-                  <SelectItem value="Debit Card">Debit Card</SelectItem>
-                  <SelectItem value="Cash">Cash</SelectItem>
-                  <SelectItem value="Check">Check</SelectItem>
-                  <SelectItem value="PayPal">PayPal</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              {errors.paymentMethod && (
-                <p className="text-sm text-destructive">
-                  {errors.paymentMethod}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="transactionId">
-                Transaction ID / Reference{" "}
-                <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="transactionId"
-                value={formData.transactionId}
-                onChange={(e) =>
-                  setFormData({ ...formData, transactionId: e.target.value })
-                }
-                placeholder="Enter transaction ID or reference number"
-                className={errors.transactionId ? "border-destructive" : ""}
-                disabled={isLoading}
-              />
-              {errors.transactionId && (
-                <p className="text-sm text-destructive">
-                  {errors.transactionId}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="paymentNotes">Notes (Optional)</Label>
+              <Label htmlFor="note">Note (Optional)</Label>
               <Textarea
-                id="paymentNotes"
-                value={formData.notes}
-                onChange={(e) =>
-                  setFormData({ ...formData, notes: e.target.value })
-                }
+                id="note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
                 placeholder="Additional payment details..."
                 rows={3}
                 disabled={isLoading}

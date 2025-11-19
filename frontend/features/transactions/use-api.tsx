@@ -1,5 +1,6 @@
 import {
   useMutation,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import {
   createTransaction,
   deleteTransaction,
   getTransactions,
+  getTransactionSelectList,
   TransactionFilter,
   TransactionUpdateSchema,
   TransactionWriteSchema,
@@ -42,6 +44,24 @@ export const useGetTransactions = (filters: TransactionQuery) => {
           query: normalizedFilters.query,
           page: normalizedFilters.page,
           page_size: normalizedFilters.page_size,
+        },
+      });
+
+      if (res.error) {
+        throw new Error(getErrorMessage(res.error));
+      }
+      return res.data ?? null;
+    },
+  });
+};
+
+export const useGetTransactionsList = (query?: string) => {
+  return useQuery({
+    queryKey: ["transactions-select-list", query],
+    queryFn: async () => {
+      const res = await getTransactionSelectList({
+        query: {
+          query,
         },
       });
 
@@ -90,6 +110,7 @@ export const useCreateTransaction = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions-select-list"] });
     },
   });
 };
@@ -123,6 +144,7 @@ export const useUpdateTransaction = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions-select-list"] });
     },
   });
 };
@@ -143,6 +165,7 @@ export const useDeleteTransaction = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions-select-list"] });
     },
   });
 };

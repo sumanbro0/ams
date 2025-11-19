@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateAccountData, CreateAccountResponses, CreateBillData, CreateBillResponses, CreateTransactionData, CreateTransactionResponses, DeleteAccountData, DeleteAccountResponses, DeleteBillData, DeleteBillResponses, DeleteTransactionData, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryResponses, GetBillsData, GetBillsResponses, GetMeData, GetMeErrors, GetMeResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionsResponses, LoginData, LoginErrors, LoginResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, UpdateAccountData, UpdateAccountResponses, UpdateBillData, UpdateBillResponses, UpdateTransactionData, UpdateTransactionResponses } from './types.gen';
+import type { CreateAccountData, CreateAccountResponses, CreateBillData, CreateBillResponses, CreateTransactionData, CreateTransactionResponses, DeleteAccountData, DeleteAccountResponses, DeleteBillData, DeleteBillResponses, DeleteTransactionData, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryResponses, GetBillsData, GetBillsResponses, GetBillSummaryData, GetBillSummaryResponses, GetMeData, GetMeErrors, GetMeResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionSelectListData, GetTransactionSelectListResponses, GetTransactionsResponses, LoginData, LoginErrors, LoginResponses, MarkBillAsPaidData, MarkBillAsPaidResponses, MarkBillAsUnpaidData, MarkBillAsUnpaidResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, UpdateAccountData, UpdateAccountResponses, UpdateBillData, UpdateBillResponses, UpdateTransactionData, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -104,6 +104,44 @@ export const createBill = <ThrowOnError extends boolean = false>(options: Option
 };
 
 /**
+ * Bill
+ */
+export const getBillSummary = <ThrowOnError extends boolean = false>(options?: Options<GetBillSummaryData, ThrowOnError>) => {
+    return (options?.client ?? client).get<GetBillSummaryResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/billing/summary',
+        ...options
+    });
+};
+
+/**
+ * Mark Paid
+ */
+export const markBillAsPaid = <ThrowOnError extends boolean = false>(options: Options<MarkBillAsPaidData, ThrowOnError>) => {
+    return (options.client ?? client).post<MarkBillAsPaidResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/billing/{id}/mark-paid',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        }
+    });
+};
+
+/**
  * Delete Bill
  */
 export const deleteBill = <ThrowOnError extends boolean = false>(options: Options<DeleteBillData, ThrowOnError>) => {
@@ -138,6 +176,23 @@ export const updateBill = <ThrowOnError extends boolean = false>(options: Option
             'Content-Type': 'application/json',
             ...options.headers
         }
+    });
+};
+
+/**
+ * Mark Unpaid
+ */
+export const markBillAsUnpaid = <ThrowOnError extends boolean = false>(options: Options<MarkBillAsUnpaidData, ThrowOnError>) => {
+    return (options.client ?? client).put<MarkBillAsUnpaidResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/billing/{id}/mark-unpaid',
+        ...options
     });
 };
 
@@ -177,6 +232,23 @@ export const createTransaction = <ThrowOnError extends boolean = false>(options:
             'Content-Type': null,
             ...options.headers
         }
+    });
+};
+
+/**
+ * Transaction Select List
+ */
+export const getTransactionSelectList = <ThrowOnError extends boolean = false>(options?: Options<GetTransactionSelectListData, ThrowOnError>) => {
+    return (options?.client ?? client).get<GetTransactionSelectListResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/transaction/select-list',
+        ...options
     });
 };
 

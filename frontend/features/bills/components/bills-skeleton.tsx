@@ -36,7 +36,7 @@ export function BillsTableSkeleton() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {[...Array(6)].map((_, index) => (
+          {[...Array(12)].map((_, index) => (
             <TableRow key={index}>
               <TableCell className="font-mono text-sm">
                 <Skeleton className="h-4 w-24" />
@@ -69,9 +69,12 @@ export function BillsTableSkeleton() {
 
 export function BillsSummarySkeleton() {
   return (
-    <div className="mt-8 grid gap-4 sm:grid-cols-3">
-      {[...Array(3)].map((_, index) => (
-        <div key={index} className="rounded-lg border bg-card p-4">
+    <div className="mb-4 grid gap-4 sm:grid-cols-4 ">
+      {[...Array(4)].map((_, index) => (
+        <div
+          key={index}
+          className="rounded-lg border bg-card h-24 flex flex-col justify-center p-4"
+        >
           <Skeleton className="h-4 w-24" />
           <Skeleton className="mt-2 h-8 w-32" />
         </div>

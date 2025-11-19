@@ -1,9 +1,10 @@
 from ninja import  Router,Query
 from ninja.errors import HttpError
 from ninja.pagination import paginate,PageNumberPagination
-
-from .models import Bill
-from .schema import BillSchema,BillCreateSchema,BillUpdateSchema,BillFilter
+from django.db.models import Sum,Q,Case,When,IntegerField
+from datetime import date
+from .models import Bill,PaymentDetails
+from .schema import BillSchema,BillCreateSchema,BillUpdateSchema,BillFilter,BillSummarySchema,PaymentDetailsInputSchema
 from schemas import IdSchema,SuccessSchema
 from utils.auth import JWTAuth
 
@@ -17,6 +18,30 @@ def bill(request,filters:Query[BillFilter]):
     except Exception as e:
         raise HttpError(400,f"Bill retrieval failed: {str(e)}")
     
+@router.get("/summary",response=BillSummarySchema,operation_id="get_bill_summary")
+def bill(request):
+    try:
+        summary=Bill.objects.aggregate(
+            total_unpaid=Sum('amount',filter=Q(status='unpaid')),
+            overdue_bills=Sum(
+                Case(
+                    When(Q(status='unpaid') & Q(due_date__lt=date.today()), then=1),
+                    default=0,
+                    output_field=IntegerField()
+                )
+            ),
+            due_this_week=Sum(
+                Case(
+                    When(Q(status='unpaid') & Q(due_date__gte=date.today()) & Q(due_date__lte=date.today().replace(day=date.today().day+7)), then=1),
+                    default=0,
+                    output_field=IntegerField()
+                )
+            ),
+            monthly_average=Sum('amount',filter=Q(issue_date__month=date.today().month))/date.today().day*30
+        )
+        return summary
+    except Exception as e:
+        raise HttpError(400,f"Bill summary retrieval failed: {str(e)}")
 
 
 @router.post("/",response={200:SuccessSchema[IdSchema]},operation_id="create_bill")
@@ -26,6 +51,19 @@ def create_bill(request,data:BillCreateSchema):
         return 200,SuccessSchema(detail="Bill created successfully",data=IdSchema(id=bill.id))
     except Exception as e:
         raise HttpError(400,f"Bill creation failed: {str(e)}")
+    
+@router.post("/{id}/mark-paid",response={200:SuccessSchema[IdSchema]},operation_id="mark_bill_as_paid")
+def mark_paid(request,id:int,data:PaymentDetailsInputSchema):
+    try:
+        bill=Bill.objects.get(id=id)
+        bill.status='paid'
+        detail=PaymentDetails.objects.create(transaction_id=data.transaction,note=data.note)
+        bill.payment_details=detail
+        bill.save()
+        return 200,SuccessSchema(detail="Bill marked as paid successfully",data=IdSchema(id=id))
+    except Exception as e:
+        raise HttpError(400,f"Marking bill as paid failed: {str(e)}")
+
 
 
 @router.put("/{id}",response={200:SuccessSchema[IdSchema]},operation_id="update_bill")
@@ -39,6 +77,21 @@ def update_bill(request,id:int,data:BillUpdateSchema):
         return 200,SuccessSchema(detail="Bill updated successfully",data=IdSchema(id=id))
     except Exception as e:
         raise HttpError(400,f"Bill update failed: {str(e)}")
+
+@router.put("/{id}/mark-unpaid",response={200:SuccessSchema[IdSchema]},operation_id="mark_bill_as_unpaid")
+def mark_unpaid(request,id:int):
+    try:
+        bill=Bill.objects.get(id=id)
+        bill.status='unpaid'
+        if bill.payment_details:
+            bill.payment_details.delete()
+        bill.payment_details = None
+        bill.save()
+        return 200,SuccessSchema(detail="Bill marked as unpaid successfully",data=IdSchema(id=id))
+    except Exception as e:
+        raise HttpError(400,f"Marking bill as unpaid failed: {str(e)}")
+
+
 
 @router.delete("/{id}",response={200:SuccessSchema[IdSchema]},operation_id="delete_bill")
 def delete_bill(request,id:int):

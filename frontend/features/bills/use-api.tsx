@@ -6,6 +6,9 @@ import {
   BillFilter,
   BillCreateSchema,
   BillUpdateSchema,
+  getBillSummary,
+  markBillAsUnpaid,
+  markBillAsPaid,
 } from "@/client";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -39,6 +42,19 @@ export function useGetBillsQuery(
   });
 }
 
+export const useGetBillSummaryQuery = () => {
+  return useSuspenseQuery({
+    queryKey: ["bill-summary"],
+    queryFn: async () => {
+      const res = await getBillSummary();
+      if (res.error) {
+        throw new Error(getErrorMessage(res.error));
+      }
+      return res;
+    },
+  });
+};
+
 export function useCreateBillMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -51,6 +67,36 @@ export function useCreateBillMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bills"] });
+      queryClient.invalidateQueries({ queryKey: ["bill-summary"] });
+    },
+  });
+}
+
+export function useMarkBillAsPaidMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      id: number;
+      data: { transaction: string; note: string | null };
+    }) => {
+      if (!params.data.transaction) {
+        throw new Error("Transaction is required");
+      }
+      const res = await markBillAsPaid({
+        path: { id: params.id },
+        body: {
+          transaction: params.data.transaction,
+          note: params.data.note ?? undefined,
+        },
+      });
+      if (res.error) {
+        throw new Error(getErrorMessage(res.error));
+      }
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bills"] });
+      queryClient.invalidateQueries({ queryKey: ["bill-summary"] });
     },
   });
 }
@@ -70,6 +116,24 @@ export function useUpdateBillMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bills"] });
+      queryClient.invalidateQueries({ queryKey: ["bill-summary"] });
+    },
+  });
+}
+
+export function useMarkBillAsUnpaidMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const res = await markBillAsUnpaid({ path: { id } });
+      if (res.error) {
+        throw new Error(getErrorMessage(res.error));
+      }
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bills"] });
+      queryClient.invalidateQueries({ queryKey: ["bill-summary"] });
     },
   });
 }
@@ -86,6 +150,7 @@ export function useDeleteBillMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bills"] });
+      queryClient.invalidateQueries({ queryKey: ["bill-summary"] });
     },
   });
 }

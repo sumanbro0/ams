@@ -1,10 +1,11 @@
 from typing import Optional
 import uuid
+from django.db.models import Q
 from ninja import File, Router,Query, UploadedFile
 from ninja.errors import HttpError
 from ninja.pagination import paginate,PageNumberPagination
 from .models import Transaction
-from .schema import TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter
+from .schema import TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter,TransactionSelectListSchema
 from schemas import UuidSchema,SuccessSchema
 from utils.auth import JWTAuth
 
@@ -18,6 +19,18 @@ def transaction(request,filters:Query[TransactionFilter]):
     except Exception as e:
         raise HttpError(400,f"Transaction retrieval failed: {str(e)}")
     
+
+@router.get("/select-list",response=list[TransactionSelectListSchema],operation_id="get_transaction_select_list")
+def transaction_select_list(request,query:Optional[str]=Query(None)):
+    try:
+        transactions=Transaction.objects.all()
+        if query:
+            transactions=transactions.filter(
+                Q(category__icontains=query) | Q(description__icontains=query)
+            )
+        return transactions.values("id","category","description")[:20]
+    except Exception as e:
+        raise HttpError(400,f"Transaction select list retrieval failed: {str(e)}")
 
 
 @router.post("/",response={200:SuccessSchema[UuidSchema]},operation_id="create_transaction")

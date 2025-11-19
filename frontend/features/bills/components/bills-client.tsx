@@ -146,7 +146,9 @@ export function BillsClient() {
   return (
     <>
       <BillsHeader onAddBill={handleAddBill} />
-
+      <Suspense fallback={<BillsSummarySkeleton />}>
+        <BillsSummary />
+      </Suspense>
       <div className="space-y-6 rounded-xl border bg-card p-6 shadow-sm">
         <BillsFilters
           filters={draftFilters}
@@ -168,10 +170,6 @@ export function BillsClient() {
           />
         </Suspense>
       </div>
-
-      <Suspense fallback={<BillsSummarySkeleton />}>
-        <BillsSummary />
-      </Suspense>
 
       <BillModal
         open={isDialogOpen}

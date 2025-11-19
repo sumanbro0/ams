@@ -237,6 +237,42 @@ export type BillCreateSchema = {
 };
 
 /**
+ * BillSummarySchema
+ */
+export type BillSummarySchema = {
+    /**
+     * Total Unpaid
+     */
+    total_unpaid: number;
+    /**
+     * Overdue Bills
+     */
+    overdue_bills: number;
+    /**
+     * Due This Week
+     */
+    due_this_week: number;
+    /**
+     * Monthly Average
+     */
+    monthly_average: number;
+};
+
+/**
+ * PaymentDetailsInputSchema
+ */
+export type PaymentDetailsInputSchema = {
+    /**
+     * Transaction
+     */
+    transaction: string;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
  * BillUpdateSchema
  */
 export type BillUpdateSchema = {
@@ -428,6 +464,24 @@ export type TransactionWriteSchema = {
      * Date
      */
     date: string;
+};
+
+/**
+ * TransactionSelectListSchema
+ */
+export type TransactionSelectListSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Description
+     */
+    description: string;
 };
 
 /**
@@ -762,6 +816,43 @@ export type CreateBillResponses = {
 
 export type CreateBillResponse = CreateBillResponses[keyof CreateBillResponses];
 
+export type GetBillSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/billing/summary';
+};
+
+export type GetBillSummaryResponses = {
+    /**
+     * OK
+     */
+    200: BillSummarySchema;
+};
+
+export type GetBillSummaryResponse = GetBillSummaryResponses[keyof GetBillSummaryResponses];
+
+export type MarkBillAsPaidData = {
+    body: PaymentDetailsInputSchema;
+    path: {
+        /**
+         * Id
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/billing/{id}/mark-paid';
+};
+
+export type MarkBillAsPaidResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaIdSchema;
+};
+
+export type MarkBillAsPaidResponse = MarkBillAsPaidResponses[keyof MarkBillAsPaidResponses];
+
 export type DeleteBillData = {
     body?: never;
     path: {
@@ -803,6 +894,27 @@ export type UpdateBillResponses = {
 };
 
 export type UpdateBillResponse = UpdateBillResponses[keyof UpdateBillResponses];
+
+export type MarkBillAsUnpaidData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/billing/{id}/mark-unpaid';
+};
+
+export type MarkBillAsUnpaidResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaIdSchema;
+};
+
+export type MarkBillAsUnpaidResponse = MarkBillAsUnpaidResponses[keyof MarkBillAsUnpaidResponses];
 
 export type GetTransactionsData = {
     body?: never;
@@ -867,6 +979,29 @@ export type CreateTransactionResponses = {
 };
 
 export type CreateTransactionResponse = CreateTransactionResponses[keyof CreateTransactionResponses];
+
+export type GetTransactionSelectListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Query
+         */
+        query?: string | null;
+    };
+    url: '/api/transaction/select-list';
+};
+
+export type GetTransactionSelectListResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<TransactionSelectListSchema>;
+};
+
+export type GetTransactionSelectListResponse = GetTransactionSelectListResponses[keyof GetTransactionSelectListResponses];
 
 export type DeleteTransactionData = {
     body?: never;
