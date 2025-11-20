@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 
 interface AuthStore {
   accessToken: string | null;
@@ -25,7 +25,6 @@ export const useAuthStore = create<AuthStore>()(
     }),
     {
       name: "auth",
-      storage: createJSONStorage(() => sessionStorage),
       partialize: (state) => ({
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,
