@@ -4,12 +4,12 @@ from django.db.models import Q
 from ninja import File, Router,Query, UploadedFile
 from ninja.errors import HttpError
 from ninja.pagination import paginate,PageNumberPagination
-from .models import Transaction
+from .models import Transaction,TransactionStatus
 from .schema import TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter,TransactionSelectListSchema
 from schemas import UuidSchema,SuccessSchema
 from utils.auth import JWTAuth
 
-router = Router(auth=JWTAuth())
+router = Router(auth=JWTAuth(), tags=["transactions"])
 
 @router.get("/",response=list[TransactionReadSchema],operation_id="get_transactions")
 @paginate(PageNumberPagination)
@@ -36,7 +36,8 @@ def transaction_select_list(request,query:Optional[str]=Query(None)):
 @router.post("/",response={200:SuccessSchema[UuidSchema]},operation_id="create_transaction")
 def create_transaction(request,data:TransactionWriteSchema,receipt:UploadedFile=File(...)):
     try:
-        trans=Transaction.objects.create(**data.dict(exclude={"account"}),receipt=receipt,account_id=data.account)
+        
+        trans=Transaction.objects.create(**data.dict(exclude={"account","status"}),receipt=receipt,account_id=data.account,status=TransactionStatus.PENDING)
         return 200,SuccessSchema(detail="Transaction created successfully",data=UuidSchema(id=trans.id))
     except Exception as e:
         raise HttpError(400,f"Transaction creation failed: {str(e)}")
@@ -55,6 +56,9 @@ def update_transaction(request,id:uuid.UUID,data:TransactionUpdateSchema,receipt
         return 200,SuccessSchema(detail="Transaction updated successfully",data=UuidSchema(id=id))
     except Exception as e:
         raise HttpError(400,f"Transaction update failed: {str(e)}")
+
+@router.patch("/{id}",response={200:SuccessSchema}, operation_id="mark_as_approved")
+
 
 @router.delete("/{id}",response={200:SuccessSchema[UuidSchema]},operation_id="delete_transaction")
 def delete_transaction(request,id:uuid.UUID):

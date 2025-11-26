@@ -1,0 +1,163 @@
+from decimal import Decimal
+from ninja import Router,Query
+from ninja.errors import HttpError
+from typing import List
+from django.shortcuts import get_object_or_404
+from ninja.pagination import paginate, PageNumberPagination
+from utils.auth import JWTAuth
+from .schema import InvoiceFilter, InvoiceReminderInfo,PaymentDetailsInputSchema
+from .models import Invoice,InvoiceStatus,PaymentDetails
+from .schema import InvoiceCreateSchema, InvoiceUpdateSchema, InvoiceOutSchema
+from django.db import IntegrityError
+from psycopg2.errors import UniqueViolation
+
+router = Router(tags=["invoices"],auth=JWTAuth())
+
+def calculate_invoice_totals(items, tax_rate, discount):
+    """Helper to calculate invoice totals"""
+    subtotal = sum(Decimal(item['quantity']) * Decimal(item['rate']) for item in items)
+    
+    tax_amount = (subtotal * tax_rate) / 100
+    total = subtotal + tax_amount - discount
+    return total
+
+@router.post("/", response=InvoiceOutSchema,operation_id="create_invoice")
+def create_invoice(request, payload: InvoiceCreateSchema):
+    # Convert items to dict format with calculated amounts
+    try:
+        items_data = []
+        for idx, item in enumerate(payload.items):
+            items_data.append({
+                "id": str(idx + 1),
+                "description": item.description,
+                "quantity": item.quantity,
+                "rate": float(item.rate),
+                "amount": float(item.quantity * item.rate)
+            })
+        
+        # Calculate total
+        total = calculate_invoice_totals(items_data, payload.tax_rate, payload.discount)
+        
+        invoice = Invoice.objects.create(
+            invoice_number=payload.invoice_number,
+            customer_name=payload.customer_name,
+            issue_date=payload.issue_date,
+            due_date=payload.due_date,
+            invoice_items=items_data,
+            tax_rate=payload.tax_rate,
+            discount=payload.discount,
+            total_amount=total,
+            note=payload.note
+        )
+        return invoice
+    except IntegrityError as e:
+        orig = getattr(e, "orig", getattr(e, "__cause__", None))
+        if isinstance(orig, UniqueViolation) or (orig and "duplicate" in str(orig).lower()):
+            raise HttpError(400, f"Invoice with number '{payload.invoice_number}' already exists.")
+        raise HttpError(400, f"Invoice creation failed: {str(e)}")
+    except Exception as e:
+        raise HttpError(400, f"Invoice creation failed: {str(e)}")
+
+@router.get("/", response=List[InvoiceOutSchema],operation_id="list_invoices")
+@paginate(PageNumberPagination)
+def list_invoices(request,filters:Query[InvoiceFilter]):
+    try:
+        qs = filters.filter(Invoice.objects.all().order_by('-updated_at','-created_at'))
+        return qs
+    except Exception as e:
+        raise HttpError(400, f"Invoice retrieval failed: {str(e)}")
+
+@router.get("/{invoice_id}", response=InvoiceOutSchema,operation_id="get_invoice")
+def get_invoice(request, invoice_id: int):
+    return get_object_or_404(Invoice, id=invoice_id)
+
+@router.put("/{invoice_id}", response=InvoiceOutSchema,operation_id="update_invoice")
+def update_invoice(request, invoice_id: int, payload: InvoiceUpdateSchema):
+    try:
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+    
+        update_data = payload.dict(exclude_unset=True)
+        
+        # Handle items update
+        if 'items' in update_data:
+            items_data = []
+            for item in update_data['items']:
+                items_data.append({
+                    "description": item.get("description"),
+                    "quantity": item.get("quantity"),
+                    "rate": float(item.get("rate")),
+                    "amount": float(item.get("quantity") * item.get("rate"))
+                })
+            update_data['invoice_items'] = items_data
+            del update_data['items']
+            
+            # Recalculate total if items changed
+            tax_rate = update_data.get('tax_rate', invoice.tax_rate)
+            discount = update_data.get('discount', invoice.discount)
+            update_data['total_amount'] = calculate_invoice_totals(items_data, tax_rate, discount)
+        
+        # Apply updates
+        for field, value in update_data.items():
+            setattr(invoice, field, value)
+        
+        invoice.save()
+        return invoice
+    except IntegrityError as e:
+        orig = getattr(e, "orig", getattr(e, "__cause__", None))
+        if isinstance(orig, UniqueViolation) or (orig and "duplicate" in str(orig).lower()):
+            raise HttpError(400, f"Invoice with number '{payload.invoice_number}' already exists.")
+        raise HttpError(400, f"Invoice update failed: {str(e)}")
+    except Exception as e:
+        raise HttpError(400, f"Invoice update failed: {str(e)}")
+    
+@router.post("/{invoice_id}/mark-paid", response=InvoiceOutSchema,operation_id="mark_invoice_as_paid")
+def mark_invoice_as_paid(request, invoice_id: int, payload: PaymentDetailsInputSchema):
+    try:
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        payment_details=PaymentDetails.objects.create(
+            transaction_id=payload.transaction,
+            note=payload.note,
+        )
+        invoice.status = InvoiceStatus.PAID
+        invoice.payment_details = payment_details
+        invoice.save()
+        return invoice
+    except Exception as e:
+        raise HttpError(400, f"Marking invoice as paid failed: {str(e)}")
+    
+@router.patch("/{invoice_id}/mark-unpaid", response=InvoiceOutSchema,operation_id="mark_invoice_as_unpaid")
+def mark_invoice_as_unpaid(request, invoice_id: int):
+    try:
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        invoice.status = InvoiceStatus.UNPAID
+        invoice.payment_details = None
+        invoice.save()
+        return invoice
+    except Exception as e:
+        raise HttpError(400, f"Marking invoice as unpaid failed: {str(e)}")
+    
+@router.post("/{invoice_id}/send-reminder", response=InvoiceOutSchema,operation_id="send_payment_reminder")
+def send_payment_reminder(request, invoice_id: int, payload: InvoiceReminderInfo):
+    try:
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        invoice.status = InvoiceStatus.SENT
+        #TODO
+        # Placeholder for sending email logic
+        # send_email_to_customer(invoice)
+        invoice.save()
+        return invoice
+    except Exception as e:
+        raise HttpError(400, f"Sending payment reminder failed: {str(e)}")
+
+@router.delete("/{invoice_id}",operation_id="delete_invoice")
+def delete_invoice(request, invoice_id: int):
+    invoice = get_object_or_404(Invoice, id=invoice_id)
+    invoice.delete()
+    return {"success": True}
+
+@router.patch("/{invoice_id}/status", response=InvoiceOutSchema,operation_id="update_invoice_status")
+def update_status(request, invoice_id: int, status: InvoiceStatus):
+    invoice = get_object_or_404(Invoice, id=invoice_id)
+    invoice.status = status
+    invoice.save()
+    return invoice

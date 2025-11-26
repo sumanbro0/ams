@@ -14,26 +14,15 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { toast } from "sonner";
-
-export type Invoice = {
-  id: string;
-  invoiceNumber: string;
-  customerName: string;
-  customerId: string;
-  amount: number;
-  status: "draft" | "sent" | "paid" | "overdue" | "cancelled";
-  dueDate: string;
-  issueDate: string;
-  total: number;
-};
+import { formatCurrency } from "@/lib/utils";
+import type { InvoiceOutSchema } from "@/client";
 
 type ReminderFormData = {
-  reminderType: "email" | "sms";
   message: string;
 };
 
 type SendReminderFormProps = {
-  invoice: Invoice | null;
+  invoice: InvoiceOutSchema | null;
   onSend: (data: any) => void;
   onCancel: () => void;
 };
@@ -52,35 +41,23 @@ export function SendReminderForm({
     formState: { errors },
   } = useForm<ReminderFormData>({
     defaultValues: {
-      reminderType: "email",
       message: "",
     },
   });
 
-  const reminderType = watch("reminderType");
-
   const defaultEmailMessage = invoice
     ? `Dear ${
-        invoice.customerName
+        invoice.customer_name
       },\n\nThis is a friendly reminder that invoice ${
-        invoice.invoiceNumber
-      } for $${invoice.total.toFixed(2)} was due on ${new Date(
-        invoice.dueDate
+        invoice.invoice_number
+      } for $${Number(invoice.total).toFixed(2)} was due on ${new Date(
+        invoice.due_date
       ).toLocaleDateString()}.\n\nPlease arrange payment at your earliest convenience.\n\nThank you for your business.`
-    : "";
-
-  const defaultSmsMessage = invoice
-    ? `Reminder: Invoice ${invoice.invoiceNumber} ($${invoice.total.toFixed(
-        2
-      )}) is ${invoice.status === "overdue" ? "overdue" : "due"} ${new Date(
-        invoice.dueDate
-      ).toLocaleDateString()}. Please arrange payment.`
     : "";
 
   useEffect(() => {
     if (invoice) {
       reset({
-        reminderType: "email",
         message: "",
       });
     }
@@ -92,10 +69,10 @@ export function SendReminderForm({
       invoice: invoice
         ? {
             id: invoice.id,
-            invoiceNumber: invoice.invoiceNumber,
-            customerName: invoice.customerName,
+            invoice_number: invoice.invoice_number,
+            customer_name: invoice.customer_name,
             total: invoice.total,
-            dueDate: invoice.dueDate,
+            due_date: invoice.due_date,
           }
         : null,
     };
@@ -103,10 +80,7 @@ export function SendReminderForm({
   };
 
   const handleUseTemplate = () => {
-    setValue(
-      "message",
-      reminderType === "email" ? defaultEmailMessage : defaultSmsMessage
-    );
+    setValue("message", defaultEmailMessage);
   };
 
   return (
@@ -118,58 +92,27 @@ export function SendReminderForm({
             <div className="grid grid-cols-2 gap-2 text-sm">
               <div>
                 <span className="text-muted-foreground">Invoice:</span>{" "}
-                <span className="font-medium">{invoice.invoiceNumber}</span>
+                <span className="font-medium">{invoice.invoice_number}</span>
               </div>
               <div>
                 <span className="text-muted-foreground">Customer:</span>{" "}
-                <span className="font-medium">{invoice.customerName}</span>
+                <span className="font-medium">{invoice.customer_name}</span>
               </div>
               <div>
                 <span className="text-muted-foreground">Amount:</span>{" "}
-                <span className="font-medium">${invoice.total.toFixed(2)}</span>
+                <span className="font-medium">
+                  {formatCurrency(Number(invoice.total))}
+                </span>
               </div>
               <div>
                 <span className="text-muted-foreground">Due Date:</span>{" "}
                 <span className="font-medium">
-                  {new Date(invoice.dueDate).toLocaleDateString()}
+                  {new Date(invoice.due_date).toLocaleDateString()}
                 </span>
               </div>
             </div>
           </div>
         )}
-
-        {/* Reminder Type */}
-        <Controller
-          name="reminderType"
-          control={control}
-          render={({ field }) => (
-            <Field>
-              <FieldLabel>Send via</FieldLabel>
-              <FieldContent>
-                <RadioGroup value={field.value} onValueChange={field.onChange}>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="email" id="email" />
-                    <FieldLabel
-                      htmlFor="email"
-                      className="font-normal cursor-pointer"
-                    >
-                      Email
-                    </FieldLabel>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="sms" id="sms" />
-                    <FieldLabel
-                      htmlFor="sms"
-                      className="font-normal cursor-pointer"
-                    >
-                      SMS/Text Message
-                    </FieldLabel>
-                  </div>
-                </RadioGroup>
-              </FieldContent>
-            </Field>
-          )}
-        />
 
         {/* Message */}
         <Controller
@@ -192,20 +135,11 @@ export function SendReminderForm({
               <FieldContent>
                 <Textarea
                   id="message"
-                  placeholder={
-                    reminderType === "email"
-                      ? "Enter your email message..."
-                      : "Enter your SMS message (max 160 characters)..."
-                  }
-                  rows={reminderType === "email" ? 8 : 4}
-                  maxLength={reminderType === "sms" ? 160 : undefined}
+                  placeholder={"Enter your email message..."}
+                  rows={8}
                   {...field}
                 />
-                {reminderType === "sms" && (
-                  <FieldDescription>
-                    {field.value.length}/160 characters
-                  </FieldDescription>
-                )}
+
                 {errors.message && (
                   <FieldError errors={[{ message: errors.message.message }]} />
                 )}

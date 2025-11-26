@@ -1,8 +1,12 @@
-from typing import Optional
-from ninja import Schema
+from typing import List,Optional
+from ninja import Schema,ModelSchema
 from datetime import date,datetime
-from .models import BillStatus
+from .models import BillStatus,InvoiceStatus
 from django.db.models import Q
+from decimal import Decimal
+
+
+
 # Schemas
 class BillSummarySchema(Schema):
     total_unpaid: Optional[float] = 0.0 
@@ -70,3 +74,94 @@ class BillFilter(Schema):
         if self.status:
             qs=qs.filter(status=self.status)
         return qs
+
+
+class InvoiceItemSchema(Schema):
+    description: str
+    quantity: int
+    rate: Decimal
+    amount: Decimal
+
+
+class InvoiceFilter(Schema):
+    query: Optional[str] = None
+    status: Optional[InvoiceStatus] = None
+
+    def filter(self, qs):
+        if self.query:
+            qs = qs.filter(Q(invoice_number__icontains=self.query) | Q(customer_name__icontains=self.query))
+        if self.status:
+            qs = qs.filter(status=self.status)
+        return qs
+
+class InvoiceItemInput(Schema):
+    description: str
+    quantity: int
+    rate: Decimal
+    
+    @property
+    def amount(self):
+        return self.quantity * self.rate
+    
+class InvoiceReminderInfo(Schema):
+    message: str
+
+class InvoiceCreateSchema(Schema):
+    invoice_number: str
+    customer_name: str
+    issue_date: date
+    due_date: date
+    items: List[InvoiceItemInput]
+    tax_rate: Decimal
+    discount: Decimal = Decimal('0')
+    note: Optional[str] = None
+
+class InvoiceUpdateSchema(Schema):
+    customer_name: Optional[str] = None
+    issue_date: Optional[date] = None
+    due_date: Optional[date] = None
+    items: Optional[List[InvoiceItemInput]] = None
+    tax_rate: Optional[Decimal] = None
+    discount: Optional[Decimal] = None
+    status: Optional[str] = None
+    note: Optional[str] = None
+
+class InvoiceOutSchema(Schema):
+    id: int
+    invoice_number: str
+    customer_name: str
+    issue_date: date
+    due_date: date
+    items: List[InvoiceItemSchema]
+    subtotal: Decimal
+    tax_rate: Decimal
+    tax_amount: Decimal
+    discount: Decimal
+    total: Decimal
+    status: InvoiceStatus
+    note: Optional[str]
+    is_overdue: bool
+    created_at: datetime
+    updated_at: datetime
+
+    @staticmethod
+    def resolve_items(obj):
+        return obj.invoice_items
+    
+    @staticmethod
+    def resolve_subtotal(obj):
+        items = obj.invoice_items if isinstance(obj.invoice_items, list) else []
+        return sum(Decimal(str(item.get('amount', 0))) for item in items)
+    
+    @staticmethod
+    def resolve_tax_amount(obj):
+        items = obj.invoice_items if isinstance(obj.invoice_items, list) else []
+        subtotal = sum(Decimal(str(item.get('amount', 0))) for item in items)
+        return (subtotal * obj.tax_rate) / 100
+    
+    @staticmethod
+    def resolve_total(obj):
+        return obj.total_amount
+    
+    class Config:
+        from_attributes = True

@@ -3,12 +3,17 @@
 import { Control, FieldErrors } from "react-hook-form";
 import { Controller } from "react-hook-form";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
-import { InvoiceFormData } from "../../types";
+import {
+  Field,
+  FieldContent,
+  FieldLabel,
+  FieldError,
+} from "@/components/ui/field";
+import { InvoiceCreateSchema } from "@/client";
 
 interface InvoiceNotesFieldsProps {
-  control: Control<InvoiceFormData>;
-  errors: FieldErrors<InvoiceFormData>;
+  control: Control<InvoiceCreateSchema>;
+  errors: FieldErrors<InvoiceCreateSchema>;
 }
 
 export function InvoiceNotesFields({
@@ -17,18 +22,22 @@ export function InvoiceNotesFields({
 }: InvoiceNotesFieldsProps) {
   return (
     <Controller
-      name="notes"
+      name="note"
       control={control}
       render={({ field }) => (
         <Field>
-          <FieldLabel htmlFor="notes">Notes</FieldLabel>
+          <FieldLabel htmlFor="note">Notes</FieldLabel>
           <FieldContent>
             <Textarea
-              id="notes"
-              placeholder="Additional notes or payment instructions..."
-              rows={4}
+              id="note"
+              placeholder="Add any notes or terms..."
+              className="min-h-[100px]"
               {...field}
+              value={field.value || ""}
             />
+            {errors.note && (
+              <FieldError errors={[{ message: errors.note.message }]} />
+            )}
           </FieldContent>
         </Field>
       )}

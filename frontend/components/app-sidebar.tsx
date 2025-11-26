@@ -57,11 +57,7 @@ const data = {
       url: `/${role}/invoices`,
       icon: IconReceipt,
     },
-    {
-      title: "Payments",
-      url: `/${role}/payments`,
-      icon: IconCreditCard,
-    },
+
     {
       title: "Reports",
       url: `/${role}/reports`,

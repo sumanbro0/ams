@@ -1,12 +1,22 @@
 "use client";
 
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useState, Suspense } from "react";
 import { InvoicesHeader } from "./invoices-header";
 import { InvoicesFilters, InvoicesFiltersState } from "./invoices-filters";
 import { InvoicesTable } from "./invoices-table";
 import { InvoiceModal } from "./invoice-modal";
 import { SendReminderModal } from "./send-reminder-modal";
-import { Invoice } from "../types";
+import { MarkInvoiceAsPaidDialog } from "./mark-invoice-paid-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import {
+  useGetInvoicesSuspense,
+  useDeleteInvoiceMutation,
+  useChangeInvoiceStatusMutation,
+  useSendReminderMutation,
+} from "../use-api";
+import type { InvoiceOutSchema, InvoiceStatus } from "@/client";
+import { InvoiceTableSkeleton } from "./invoice-skeletion";
+import { toast } from "sonner";
 
 const DEFAULT_FILTERS: InvoicesFiltersState = {
   search: "",
@@ -17,100 +27,60 @@ const areFiltersEqual = (a: InvoicesFiltersState, b: InvoicesFiltersState) =>
   a.search === b.search && a.status === b.status;
 
 type InvoicesDataSectionProps = {
-  invoices: Invoice[];
   filters: InvoicesFiltersState;
-  onEditInvoice: (invoice: Invoice) => void;
-  onSendReminder: (invoice: Invoice) => void;
+  onEditInvoice: (invoice: InvoiceOutSchema) => void;
+  onSendReminder: (invoice: InvoiceOutSchema) => void;
+  onMarkAsPaid: (invoice: InvoiceOutSchema) => void;
+  onCancelInvoice: (invoice: InvoiceOutSchema) => void;
+  onDeleteInvoice: (invoice: InvoiceOutSchema) => void;
 };
 
 const InvoicesDataSection = memo(function InvoicesDataSection({
-  invoices,
   filters,
   onEditInvoice,
   onSendReminder,
+  onMarkAsPaid,
+  onCancelInvoice,
+  onDeleteInvoice,
 }: InvoicesDataSectionProps) {
   const { search, status } = filters;
 
-  const filteredInvoices = invoices.filter((invoice) => {
-    const matchesSearch =
-      invoice.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
-      invoice.customerName.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = status === "all" || invoice.status === status;
-    return matchesSearch && matchesStatus;
+  const { data: invoices } = useGetInvoicesSuspense({
+    page: 1,
+    page_size: 100,
+    query: search.trim() || undefined,
+    status: (status === "all" ? undefined : status) as
+      | InvoiceStatus
+      | undefined,
   });
 
   return (
     <InvoicesTable
-      invoices={filteredInvoices}
+      invoices={invoices?.items ?? []}
       onEdit={onEditInvoice}
       onSendReminder={onSendReminder}
+      onMarkAsPaid={onMarkAsPaid}
+      onCancel={onCancelInvoice}
+      onDelete={onDeleteInvoice}
     />
   );
 });
 
 export function InvoicesClient() {
-  const [invoices, setInvoices] = useState<Invoice[]>([
-    {
-      id: "1",
-      invoiceNumber: "INV-001",
-      customerName: "Acme Corp",
-      customerId: "CUST-001",
-      amount: 5400,
-      status: "sent",
-      dueDate: "2024-02-15",
-      issueDate: "2024-01-15",
-      items: [
-        {
-          id: "1",
-          description: "Web Development",
-          quantity: 40,
-          rate: 150,
-          amount: 6000,
-        },
-      ],
-      subtotal: 6000,
-      taxRate: 10,
-      taxAmount: 600,
-      discount: 200,
-      total: 6400,
-      paymentTerms: "Net 30",
-      notes: "Thank you for your business!",
-    },
-    {
-      id: "2",
-      invoiceNumber: "INV-002",
-      customerName: "TechStart Inc",
-      customerId: "CUST-002",
-      amount: 3200,
-      status: "overdue",
-      dueDate: "2024-01-20",
-      issueDate: "2024-01-05",
-      items: [
-        {
-          id: "1",
-          description: "Consulting Services",
-          quantity: 20,
-          rate: 175,
-          amount: 3500,
-        },
-      ],
-      subtotal: 3500,
-      taxRate: 10,
-      taxAmount: 350,
-      discount: 150,
-      total: 3700,
-      paymentTerms: "Net 15",
-      notes: "",
-    },
-  ]);
-
   const [draftFilters, setDraftFilters] =
     useState<InvoicesFiltersState>(DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] =
     useState<InvoicesFiltersState>(DEFAULT_FILTERS);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [isMarkAsPaidOpen, setIsMarkAsPaidOpen] = useState(false);
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] =
+    useState<InvoiceOutSchema | null>(null);
+
+  const deleteMutation = useDeleteInvoiceMutation();
+  const statusMutation = useChangeInvoiceStatusMutation();
 
   const handleFiltersChange = useCallback(
     (patch: Partial<InvoicesFiltersState>) => {
@@ -133,40 +103,63 @@ export function InvoicesClient() {
     setIsModalOpen(true);
   }, []);
 
-  const handleEditInvoice = useCallback((invoice: Invoice) => {
+  const handleEditInvoice = useCallback((invoice: InvoiceOutSchema) => {
     setSelectedInvoice(invoice);
     setIsModalOpen(true);
   }, []);
 
-  const handleSendReminder = useCallback((invoice: Invoice) => {
+  const handleSendReminder = useCallback((invoice: InvoiceOutSchema) => {
     setSelectedInvoice(invoice);
     setIsReminderModalOpen(true);
   }, []);
 
-  const handleSaveInvoice = useCallback(
-    (invoice: Omit<Invoice, "id">) => {
-      console.log("Invoice data submitted:", invoice);
-      if (selectedInvoice) {
-        setInvoices((prev) =>
-          prev.map((inv) =>
-            inv.id === selectedInvoice.id ? { ...invoice, id: inv.id } : inv
-          )
-        );
-      } else {
-        setInvoices((prev) => [
-          ...prev,
-          { ...invoice, id: Date.now().toString() },
-        ]);
-      }
-      setIsModalOpen(false);
-    },
-    [selectedInvoice]
-  );
-
-  const handleDeleteInvoice = useCallback((id: string) => {
-    console.log("Invoice deleted:", id);
-    setInvoices((prev) => prev.filter((inv) => inv.id !== id));
+  const handleMarkAsPaid = useCallback((invoice: InvoiceOutSchema) => {
+    setSelectedInvoice(invoice);
+    setIsMarkAsPaidOpen(true);
   }, []);
+
+  const handleCancelInvoice = useCallback((invoice: InvoiceOutSchema) => {
+    setSelectedInvoice(invoice);
+    setIsCancelDialogOpen(true);
+  }, []);
+
+  const handleDeleteInvoice = useCallback((invoice: InvoiceOutSchema) => {
+    setSelectedInvoice(invoice);
+    setIsDeleteDialogOpen(true);
+  }, []);
+
+  const handleConfirmCancel = useCallback(() => {
+    if (selectedInvoice) {
+      statusMutation.mutate(
+        { id: Number(selectedInvoice.id), status: "cancelled" },
+        {
+          onSuccess: () => {
+            toast.success("Invoice cancelled successfully");
+            setIsCancelDialogOpen(false);
+            setSelectedInvoice(null);
+          },
+          onError: (error) => {
+            toast.error(error.message || "Failed to cancel invoice");
+          },
+        }
+      );
+    }
+  }, [selectedInvoice, statusMutation]);
+
+  const handleConfirmDelete = useCallback(() => {
+    if (selectedInvoice) {
+      deleteMutation.mutate(Number(selectedInvoice.id), {
+        onSuccess: () => {
+          toast.success("Invoice deleted successfully");
+          setIsDeleteDialogOpen(false);
+          setSelectedInvoice(null);
+        },
+        onError: (error) => {
+          toast.error(error.message || "Failed to delete invoice");
+        },
+      });
+    }
+  }, [selectedInvoice, deleteMutation]);
 
   const hasChanges = !areFiltersEqual(draftFilters, appliedFilters);
   const hasAppliedFilters = !areFiltersEqual(appliedFilters, DEFAULT_FILTERS);
@@ -184,26 +177,58 @@ export function InvoicesClient() {
           hasAppliedFilters={hasAppliedFilters}
         />
 
-        <InvoicesDataSection
-          invoices={invoices}
-          filters={appliedFilters}
-          onEditInvoice={handleEditInvoice}
-          onSendReminder={handleSendReminder}
-        />
+        <Suspense fallback={<InvoiceTableSkeleton />}>
+          <InvoicesDataSection
+            filters={appliedFilters}
+            onEditInvoice={handleEditInvoice}
+            onSendReminder={handleSendReminder}
+            onMarkAsPaid={handleMarkAsPaid}
+            onCancelInvoice={handleCancelInvoice}
+            onDeleteInvoice={handleDeleteInvoice}
+          />
+        </Suspense>
       </div>
 
       <InvoiceModal
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
         invoice={selectedInvoice}
-        onSave={handleSaveInvoice}
-        onDelete={handleDeleteInvoice}
       />
 
       <SendReminderModal
         open={isReminderModalOpen}
         onOpenChange={setIsReminderModalOpen}
         invoice={selectedInvoice}
+      />
+
+      <MarkInvoiceAsPaidDialog
+        open={isMarkAsPaidOpen}
+        onOpenChange={setIsMarkAsPaidOpen}
+        invoice={selectedInvoice}
+      />
+
+      <ConfirmationDialog
+        open={isCancelDialogOpen}
+        onOpenChange={setIsCancelDialogOpen}
+        isLoading={statusMutation.isPending}
+        title="Cancel Invoice"
+        description={`Are you sure you want to cancel invoice ${selectedInvoice?.invoice_number}? This will mark the invoice as cancelled.`}
+        confirmText="Cancel Invoice"
+        cancelText="Go Back"
+        onConfirm={handleConfirmCancel}
+        variant="destructive"
+      />
+
+      <ConfirmationDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        isLoading={deleteMutation.isPending}
+        title="Delete Invoice"
+        description={`Are you sure you want to delete invoice ${selectedInvoice?.invoice_number}? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Go Back"
+        onConfirm={handleConfirmDelete}
+        variant="destructive"
       />
     </>
   );

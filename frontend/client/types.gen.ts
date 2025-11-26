@@ -243,19 +243,19 @@ export type BillSummarySchema = {
     /**
      * Total Unpaid
      */
-    total_unpaid: number;
+    total_unpaid?: number | null;
     /**
      * Overdue Bills
      */
-    overdue_bills: number;
+    overdue_bills?: number | null;
     /**
      * Due This Week
      */
-    due_this_week: number;
+    due_this_week?: number | null;
     /**
      * Monthly Average
      */
-    monthly_average: number;
+    monthly_average?: number | null;
 };
 
 /**
@@ -518,6 +518,20 @@ export type TransactionUpdateSchema = {
 };
 
 /**
+ * SuccessSchema
+ */
+export type SuccessSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Data
+     */
+    data: unknown;
+};
+
+/**
  * AccountTypeChoices
  */
 export type AccountTypeChoices = 'ASSET' | 'LIABILITY' | 'INCOME' | 'EXPENSE';
@@ -693,6 +707,229 @@ export type AccountUpdateSchema = {
      * Is Active
      */
     is_active?: boolean | null;
+};
+
+/**
+ * InvoiceItemSchema
+ */
+export type InvoiceItemSchema = {
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Quantity
+     */
+    quantity: number;
+    /**
+     * Rate
+     */
+    rate: number | string;
+    /**
+     * Amount
+     */
+    amount: number | string;
+};
+
+/**
+ * InvoiceOutSchema
+ */
+export type InvoiceOutSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Invoice Number
+     */
+    invoice_number: string;
+    /**
+     * Customer Name
+     */
+    customer_name: string;
+    /**
+     * Issue Date
+     */
+    issue_date: string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Items
+     */
+    items: Array<InvoiceItemSchema>;
+    /**
+     * Subtotal
+     */
+    subtotal: number | string;
+    /**
+     * Tax Rate
+     */
+    tax_rate: number | string;
+    /**
+     * Tax Amount
+     */
+    tax_amount: number | string;
+    /**
+     * Discount
+     */
+    discount: number | string;
+    /**
+     * Total
+     */
+    total: number | string;
+    status: InvoiceStatus;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Is Overdue
+     */
+    is_overdue: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * InvoiceStatus
+ */
+export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'cancelled';
+
+/**
+ * InvoiceCreateSchema
+ */
+export type InvoiceCreateSchema = {
+    /**
+     * Invoice Number
+     */
+    invoice_number: string;
+    /**
+     * Customer Name
+     */
+    customer_name: string;
+    /**
+     * Issue Date
+     */
+    issue_date: string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Items
+     */
+    items: Array<InvoiceItemInput>;
+    /**
+     * Tax Rate
+     */
+    tax_rate: number | string;
+    /**
+     * Discount
+     */
+    discount?: number | string;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * InvoiceItemInput
+ */
+export type InvoiceItemInput = {
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Quantity
+     */
+    quantity: number;
+    /**
+     * Rate
+     */
+    rate: number | string;
+};
+
+/**
+ * InvoiceFilter
+ */
+export type InvoiceFilter = {
+    /**
+     * Query
+     */
+    query?: string | null;
+    status?: InvoiceStatus | null;
+};
+
+/**
+ * PagedInvoiceOutSchema
+ */
+export type PagedInvoiceOutSchema = {
+    /**
+     * Items
+     */
+    items: Array<InvoiceOutSchema>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * InvoiceUpdateSchema
+ */
+export type InvoiceUpdateSchema = {
+    /**
+     * Customer Name
+     */
+    customer_name?: string | null;
+    /**
+     * Issue Date
+     */
+    issue_date?: string | null;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+    /**
+     * Items
+     */
+    items?: Array<InvoiceItemInput> | null;
+    /**
+     * Tax Rate
+     */
+    tax_rate?: number | string | null;
+    /**
+     * Discount
+     */
+    discount?: number | string | null;
+    /**
+     * Status
+     */
+    status?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * InvoiceReminderInfo
+ */
+export type InvoiceReminderInfo = {
+    /**
+     * Message
+     */
+    message: string;
 };
 
 export type LoginData = {
@@ -1024,6 +1261,27 @@ export type DeleteTransactionResponses = {
 
 export type DeleteTransactionResponse = DeleteTransactionResponses[keyof DeleteTransactionResponses];
 
+export type MarkAsApprovedData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/transaction/{id}';
+};
+
+export type MarkAsApprovedResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchema;
+};
+
+export type MarkAsApprovedResponse = MarkAsApprovedResponses[keyof MarkAsApprovedResponses];
+
 export type UpdateTransactionData = {
     /**
      * MultiPartBodyParams
@@ -1179,3 +1437,199 @@ export type UpdateAccountResponses = {
 };
 
 export type UpdateAccountResponse = UpdateAccountResponses[keyof UpdateAccountResponses];
+
+export type ListInvoicesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Query
+         */
+        query?: string | null;
+        status?: InvoiceStatus | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number | null;
+    };
+    url: '/api/invoice/';
+};
+
+export type ListInvoicesResponses = {
+    /**
+     * OK
+     */
+    200: PagedInvoiceOutSchema;
+};
+
+export type ListInvoicesResponse = ListInvoicesResponses[keyof ListInvoicesResponses];
+
+export type CreateInvoiceData = {
+    body: InvoiceCreateSchema;
+    path?: never;
+    query?: never;
+    url: '/api/invoice/';
+};
+
+export type CreateInvoiceResponses = {
+    /**
+     * OK
+     */
+    200: InvoiceOutSchema;
+};
+
+export type CreateInvoiceResponse = CreateInvoiceResponses[keyof CreateInvoiceResponses];
+
+export type DeleteInvoiceData = {
+    body?: never;
+    path: {
+        /**
+         * Invoice Id
+         */
+        invoice_id: number;
+    };
+    query?: never;
+    url: '/api/invoice/{invoice_id}';
+};
+
+export type DeleteInvoiceResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetInvoiceData = {
+    body?: never;
+    path: {
+        /**
+         * Invoice Id
+         */
+        invoice_id: number;
+    };
+    query?: never;
+    url: '/api/invoice/{invoice_id}';
+};
+
+export type GetInvoiceResponses = {
+    /**
+     * OK
+     */
+    200: InvoiceOutSchema;
+};
+
+export type GetInvoiceResponse = GetInvoiceResponses[keyof GetInvoiceResponses];
+
+export type UpdateInvoiceData = {
+    body: InvoiceUpdateSchema;
+    path: {
+        /**
+         * Invoice Id
+         */
+        invoice_id: number;
+    };
+    query?: never;
+    url: '/api/invoice/{invoice_id}';
+};
+
+export type UpdateInvoiceResponses = {
+    /**
+     * OK
+     */
+    200: InvoiceOutSchema;
+};
+
+export type UpdateInvoiceResponse = UpdateInvoiceResponses[keyof UpdateInvoiceResponses];
+
+export type MarkInvoiceAsPaidData = {
+    body: PaymentDetailsInputSchema;
+    path: {
+        /**
+         * Invoice Id
+         */
+        invoice_id: number;
+    };
+    query?: never;
+    url: '/api/invoice/{invoice_id}/mark-paid';
+};
+
+export type MarkInvoiceAsPaidResponses = {
+    /**
+     * OK
+     */
+    200: InvoiceOutSchema;
+};
+
+export type MarkInvoiceAsPaidResponse = MarkInvoiceAsPaidResponses[keyof MarkInvoiceAsPaidResponses];
+
+export type MarkInvoiceAsUnpaidData = {
+    body?: never;
+    path: {
+        /**
+         * Invoice Id
+         */
+        invoice_id: number;
+    };
+    query?: never;
+    url: '/api/invoice/{invoice_id}/mark-unpaid';
+};
+
+export type MarkInvoiceAsUnpaidResponses = {
+    /**
+     * OK
+     */
+    200: InvoiceOutSchema;
+};
+
+export type MarkInvoiceAsUnpaidResponse = MarkInvoiceAsUnpaidResponses[keyof MarkInvoiceAsUnpaidResponses];
+
+export type SendPaymentReminderData = {
+    body: InvoiceReminderInfo;
+    path: {
+        /**
+         * Invoice Id
+         */
+        invoice_id: number;
+    };
+    query?: never;
+    url: '/api/invoice/{invoice_id}/send-reminder';
+};
+
+export type SendPaymentReminderResponses = {
+    /**
+     * OK
+     */
+    200: InvoiceOutSchema;
+};
+
+export type SendPaymentReminderResponse = SendPaymentReminderResponses[keyof SendPaymentReminderResponses];
+
+export type UpdateInvoiceStatusData = {
+    body?: never;
+    path: {
+        /**
+         * Invoice Id
+         */
+        invoice_id: number;
+    };
+    query: {
+        /**
+         * InvoiceStatus
+         */
+        status: 'draft' | 'sent' | 'paid' | 'cancelled';
+    };
+    url: '/api/invoice/{invoice_id}/status';
+};
+
+export type UpdateInvoiceStatusResponses = {
+    /**
+     * OK
+     */
+    200: InvoiceOutSchema;
+};
+
+export type UpdateInvoiceStatusResponse = UpdateInvoiceStatusResponses[keyof UpdateInvoiceStatusResponses];

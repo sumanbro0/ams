@@ -31,7 +31,7 @@ class Transaction(models.Model):
     description=models.TextField()
     account=models.ForeignKey(Account,on_delete=models.CASCADE)
     voucher_number=models.CharField(max_length=100)
-    status=models.CharField(max_length=20,choices=TransactionStatus.choices)
+    status=models.CharField(max_length=20,choices=TransactionStatus.choices,default=TransactionStatus.PENDING)
     receipt=models.FileField(upload_to='receipts',blank=True,null=True)
     payment_method=models.CharField(max_length=20,choices=PaymentMethod.choices)
     date=models.DateField()

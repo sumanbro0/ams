@@ -27,17 +27,11 @@ import { Button } from "@/components/ui/button";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { InvoiceFormData } from "../../types";
-
-const customers = [
-  { id: "CUST-001", name: "Acme Corp" },
-  { id: "CUST-002", name: "TechStart Inc" },
-  { id: "CUST-003", name: "Global Solutions" },
-];
+import { InvoiceCreateSchema } from "@/client";
 
 interface InvoiceInformationFieldsProps {
-  control: Control<InvoiceFormData>;
-  errors: FieldErrors<InvoiceFormData>;
+  control: Control<InvoiceCreateSchema>;
+  errors: FieldErrors<InvoiceCreateSchema>;
 }
 
 export function InvoiceInformationFields({
@@ -47,17 +41,17 @@ export function InvoiceInformationFields({
   return (
     <FieldGroup className="grid gap-6 md:grid-cols-2">
       <Controller
-        name="invoiceNumber"
+        name="invoice_number"
         control={control}
         rules={{ required: "Invoice number is required" }}
         render={({ field }) => (
           <Field>
-            <FieldLabel htmlFor="invoiceNumber">Invoice Number</FieldLabel>
+            <FieldLabel htmlFor="invoice_number">Invoice Number</FieldLabel>
             <FieldContent>
-              <Input id="invoiceNumber" {...field} />
-              {errors.invoiceNumber && (
+              <Input id="invoice_number" {...field} />
+              {errors.invoice_number && (
                 <FieldError
-                  errors={[{ message: errors.invoiceNumber.message }]}
+                  errors={[{ message: errors.invoice_number.message }]}
                 />
               )}
             </FieldContent>
@@ -66,34 +60,22 @@ export function InvoiceInformationFields({
       />
 
       <Controller
-        name="customerId"
+        name="customer_name"
         control={control}
         rules={{ required: "Customer is required" }}
         render={({ field }) => (
           <Field>
-            <FieldLabel htmlFor="customerId">Customer</FieldLabel>
+            <FieldLabel htmlFor="customer_name">Customer</FieldLabel>
             <FieldContent>
-              <Select
+              <Input
                 value={field.value}
-                onValueChange={(value) => {
-                  field.onChange(value);
-                  const customer = customers.find((c) => c.id === value);
-                  // Note: Customer name is handled in the parent component
-                }}
-              >
-                <SelectTrigger id="customerId" className="w-full">
-                  <SelectValue placeholder="Select customer" />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map((customer) => (
-                    <SelectItem key={customer.id} value={customer.id}>
-                      {customer.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.customerId && (
-                <FieldError errors={[{ message: errors.customerId.message }]} />
+                onChange={field.onChange}
+                placeholder="John Doe"
+              />
+              {errors.customer_name && (
+                <FieldError
+                  errors={[{ message: errors.customer_name.message }]}
+                />
               )}
             </FieldContent>
           </Field>
@@ -101,12 +83,12 @@ export function InvoiceInformationFields({
       />
 
       <Controller
-        name="issueDate"
+        name="issue_date"
         control={control}
         rules={{ required: "Issue date is required" }}
         render={({ field }) => (
           <Field>
-            <FieldLabel htmlFor="issueDate">Issue Date</FieldLabel>
+            <FieldLabel htmlFor="issue_date">Issue Date</FieldLabel>
             <FieldContent>
               <Popover>
                 <PopoverTrigger asChild>
@@ -128,14 +110,14 @@ export function InvoiceInformationFields({
                 <PopoverContent className="w-auto p-0">
                   <Calendar
                     mode="single"
-                    selected={field.value}
-                    onSelect={field.onChange}
-                    initialFocus
+                    selected={new Date(field.value)}
+                    onSelect={(date) => field.onChange(date?.toISOString())}
+                    autoFocus
                   />
                 </PopoverContent>
               </Popover>
-              {errors.issueDate && (
-                <FieldError errors={[{ message: errors.issueDate.message }]} />
+              {errors.issue_date && (
+                <FieldError errors={[{ message: errors.issue_date.message }]} />
               )}
             </FieldContent>
           </Field>
@@ -143,12 +125,12 @@ export function InvoiceInformationFields({
       />
 
       <Controller
-        name="dueDate"
+        name="due_date"
         control={control}
         rules={{ required: "Due date is required" }}
         render={({ field }) => (
           <Field>
-            <FieldLabel htmlFor="dueDate">Due Date</FieldLabel>
+            <FieldLabel htmlFor="due_date">Due Date</FieldLabel>
             <FieldContent>
               <Popover>
                 <PopoverTrigger asChild>
@@ -170,63 +152,15 @@ export function InvoiceInformationFields({
                 <PopoverContent className="w-auto p-0">
                   <Calendar
                     mode="single"
-                    selected={field.value}
-                    onSelect={field.onChange}
-                    initialFocus
+                    selected={new Date(field.value)}
+                    onSelect={(date) => field.onChange(date?.toISOString())}
+                    autoFocus
                   />
                 </PopoverContent>
               </Popover>
-              {errors.dueDate && (
-                <FieldError errors={[{ message: errors.dueDate.message }]} />
+              {errors.due_date && (
+                <FieldError errors={[{ message: errors.due_date.message }]} />
               )}
-            </FieldContent>
-          </Field>
-        )}
-      />
-
-      <Controller
-        name="paymentTerms"
-        control={control}
-        render={({ field }) => (
-          <Field>
-            <FieldLabel htmlFor="paymentTerms">Payment Terms</FieldLabel>
-            <FieldContent>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="paymentTerms" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Due on Receipt">Due on Receipt</SelectItem>
-                  <SelectItem value="Net 7">Net 7</SelectItem>
-                  <SelectItem value="Net 15">Net 15</SelectItem>
-                  <SelectItem value="Net 30">Net 30</SelectItem>
-                  <SelectItem value="Net 60">Net 60</SelectItem>
-                </SelectContent>
-              </Select>
-            </FieldContent>
-          </Field>
-        )}
-      />
-
-      <Controller
-        name="status"
-        control={control}
-        render={({ field }) => (
-          <Field>
-            <FieldLabel htmlFor="status">Status</FieldLabel>
-            <FieldContent>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="status" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="draft">Draft</SelectItem>
-                  <SelectItem value="sent">Sent</SelectItem>
-                  <SelectItem value="paid">Paid</SelectItem>
-                  <SelectItem value="overdue">Overdue</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
             </FieldContent>
           </Field>
         )}

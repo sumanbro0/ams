@@ -14,11 +14,12 @@ export default function AuthProvider({
   const accessToken = useAuthStore((s) => s.accessToken);
   const isLoading = useAuthStore((s) => s._isHydrating);
   const pathName = usePathname();
+
   useEffect(() => {
     if (!accessToken && pathName !== "/login" && !isLoading) {
       router.replace("/login");
     }
-  }, [accessToken, pathName, isLoading]);
+  }, [accessToken, pathName, isLoading, router]);
 
   if (isLoading || !accessToken) return <PageLoader />;
 

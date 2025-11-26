@@ -9,102 +9,115 @@ import { InvoiceInformationFields } from "./form-fields/invoice-information-fiel
 import { InvoiceItemsFields } from "./form-fields/invoice-items-fields";
 import { InvoiceCalculationsFields } from "./form-fields/invoice-calculations-fields";
 import { InvoiceNotesFields } from "./form-fields/invoice-notes-fields";
-import { Invoice, InvoiceFormData } from "../types";
+import { useCreateInvoiceMutation, useUpdateInvoiceMutation } from "../use-api";
+import { toast } from "sonner";
+import type { InvoiceOutSchema, InvoiceCreateSchema } from "@/client";
 
 type InvoiceFormProps = {
-  invoice?: Invoice | null;
-  onSave: (data: any) => void;
+  invoice?: InvoiceOutSchema | null;
+  onSuccess?: () => void;
   onCancel: () => void;
 };
 
-const customers = [
-  { id: "CUST-001", name: "Acme Corp" },
-  { id: "CUST-002", name: "TechStart Inc" },
-  { id: "CUST-003", name: "Global Solutions" },
-];
-
-export function InvoiceForm({ invoice, onSave, onCancel }: InvoiceFormProps) {
+export function InvoiceForm({
+  invoice,
+  onSuccess,
+  onCancel,
+}: InvoiceFormProps) {
   const {
     control,
     handleSubmit,
     reset,
-    watch,
     setValue,
     formState: { errors },
-  } = useForm<InvoiceFormData>({
+  } = useForm<InvoiceCreateSchema>({
     defaultValues: {
-      invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
-      customerName: "",
-      customerId: "",
-      issueDate: new Date(),
-      dueDate: new Date(),
-      paymentTerms: "Net 30",
-      status: "draft",
-      notes: "",
-      taxRate: 10,
+      invoice_number: `INV-${Date.now().toString().slice(-6)}`,
+      customer_name: "",
+      note: "",
+      tax_rate: 10,
       discount: 0,
       items: [],
     },
   });
 
-  const items = watch("items");
-  const taxRate = watch("taxRate");
-  const discount = watch("discount");
+  const createMutation = useCreateInvoiceMutation();
+  const updateMutation = useUpdateInvoiceMutation();
 
   useEffect(() => {
     if (invoice) {
       reset({
-        invoiceNumber: invoice.invoiceNumber,
-        customerName: invoice.customerName,
-        customerId: invoice.customerId,
-        issueDate: new Date(invoice.issueDate),
-        dueDate: new Date(invoice.dueDate),
-        paymentTerms: invoice.paymentTerms,
-        status: invoice.status,
-        notes: invoice.notes,
-        taxRate: invoice.taxRate,
-        discount: invoice.discount,
-        items: invoice.items,
+        invoice_number: invoice.invoice_number,
+        customer_name: invoice.customer_name,
+        note: invoice.note || "",
+        tax_rate: Number(invoice.tax_rate),
+        discount: Number(invoice.discount),
+        items: invoice.items.map((item) => ({
+          description: item.description,
+          quantity: item.quantity,
+          rate: Number(item.rate),
+        })),
+
+        due_date: invoice.due_date,
+        issue_date: invoice.issue_date,
       });
     } else {
       reset({
-        invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
-        customerName: "",
-        customerId: "",
-        issueDate: new Date(),
-        dueDate: new Date(),
-        paymentTerms: "Net 30",
-        status: "draft",
-        notes: "",
-        taxRate: 10,
+        invoice_number: `INV-${Date.now().toString().slice(-6)}`,
+        customer_name: "",
+        note: "",
+        tax_rate: 10,
         discount: 0,
         items: [],
+        due_date: new Date().toISOString().split("T")[0],
+        issue_date: new Date().toISOString().split("T")[0],
       });
     }
   }, [invoice, reset]);
 
-  const subtotal = items.reduce((sum, item) => sum + (item.amount || 0), 0);
-  const taxAmount = (subtotal * taxRate) / 100;
-  const total = subtotal + taxAmount - discount;
-
-  const onFormSubmit = (data: InvoiceFormData) => {
-    // Update customer name based on selected customer ID
-    const selectedCustomer = customers.find((c) => c.id === data.customerId);
-    const customerName = selectedCustomer
-      ? selectedCustomer.name
-      : data.customerName;
-
-    const invoiceData = {
-      ...data,
-      customerName,
-      issueDate: data.issueDate.toISOString().split("T")[0],
-      dueDate: data.dueDate.toISOString().split("T")[0],
-      amount: total,
-      subtotal,
-      taxAmount,
-      total,
+  const onFormSubmit = (data: InvoiceCreateSchema) => {
+    const baseData = {
+      invoice_number: data.invoice_number,
+      customer_name: data.customer_name,
+      issue_date: data.issue_date.split("T")[0],
+      due_date: data.due_date.split("T")[0],
+      note: data.note,
+      tax_rate: data.tax_rate,
+      discount: data.discount,
+      items: data.items.map((item) => ({
+        description: item.description,
+        rate: item.rate,
+        quantity: item.quantity,
+      })),
     };
-    onSave(invoiceData);
+
+    if (invoice) {
+      updateMutation.mutate(
+        {
+          id: Number(invoice.id),
+          data: baseData,
+        },
+        {
+          onSuccess: () => {
+            toast.success("Invoice updated successfully");
+            onSuccess?.();
+          },
+          onError: (error) => {
+            toast.error(error.message || "Failed to update invoice");
+          },
+        }
+      );
+    } else {
+      createMutation.mutate(baseData, {
+        onSuccess: () => {
+          toast.success("Invoice created successfully");
+          onSuccess?.();
+        },
+        onError: (error) => {
+          toast.error(error.message || "Failed to create invoice");
+        },
+      });
+    }
   };
 
   return (
@@ -129,23 +142,16 @@ export function InvoiceForm({ invoice, onSave, onCancel }: InvoiceFormProps) {
             <InvoiceItemsFields
               control={control}
               errors={errors}
-              items={items}
               setValue={setValue}
             />
           </FieldSet>
 
           <FieldSet>
             <FieldLegend>Invoice Calculations</FieldLegend>
-            <InvoiceCalculationsFields
-              control={control}
-              errors={errors}
-              subtotal={subtotal}
-              total={total}
-            />
+            <InvoiceCalculationsFields control={control} errors={errors} />
           </FieldSet>
 
           <FieldSet>
-            <FieldLegend>Notes</FieldLegend>
             <InvoiceNotesFields control={control} errors={errors} />
           </FieldSet>
         </FieldGroup>
@@ -159,7 +165,7 @@ export function InvoiceForm({ invoice, onSave, onCancel }: InvoiceFormProps) {
             onClick={() => {
               // Handle delete in parent or pass a delete handler
             }}
-            className="hidden" // Hiding delete here as it's handled in modal usually, or we can expose it
+            className="hidden"
           >
             Delete
           </Button>
@@ -168,7 +174,17 @@ export function InvoiceForm({ invoice, onSave, onCancel }: InvoiceFormProps) {
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit">{invoice ? "Save" : "Create"} Invoice</Button>
+          <Button
+            type="submit"
+            disabled={createMutation.isPending || updateMutation.isPending}
+          >
+            {createMutation.isPending || updateMutation.isPending
+              ? "Saving..."
+              : invoice
+              ? "Save"
+              : "Create"}{" "}
+            Invoice
+          </Button>
         </div>
       </div>
     </form>

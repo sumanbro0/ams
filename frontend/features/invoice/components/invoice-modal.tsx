@@ -7,23 +7,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { InvoiceForm } from "./invoice-form";
-import { Button } from "@/components/ui/button";
-import { Invoice } from "../types";
+import type { InvoiceOutSchema } from "@/client";
 
 type InvoiceModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  invoice: Invoice | null;
-  onSave: (invoice: Omit<Invoice, "id">) => void;
-  onDelete: (id: string) => void;
+  invoice: InvoiceOutSchema | null;
 };
 
 export function InvoiceModal({
   open,
   onOpenChange,
   invoice,
-  onSave,
-  onDelete,
 }: InvoiceModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -34,30 +29,11 @@ export function InvoiceModal({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-col h-full">
-          <InvoiceForm
-            invoice={invoice}
-            onSave={(data) => {
-              onSave(data);
-              onOpenChange(false);
-            }}
-            onCancel={() => onOpenChange(false)}
-          />
-          {invoice && (
-            <div className="absolute bottom-6 left-6">
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => {
-                  onDelete(invoice.id);
-                  onOpenChange(false);
-                }}
-              >
-                Delete
-              </Button>
-            </div>
-          )}
-        </div>
+        <InvoiceForm
+          invoice={invoice}
+          onSuccess={() => onOpenChange(false)}
+          onCancel={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );

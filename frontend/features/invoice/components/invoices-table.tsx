@@ -1,4 +1,12 @@
-import { FileText, MoreHorizontal, Send } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle,
+  FileText,
+  MoreHorizontal,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,33 +24,32 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { InvoiceStatusBadge } from "./invoice-status-badge";
-import { cn } from "@/lib/utils";
-import { Invoice, InvoiceItem } from "../types";
+import { formatCurrency } from "@/lib/utils";
+import { InvoiceOutSchema } from "@/client";
 
 export type InvoicesTableProps = {
-  invoices: Invoice[];
-  onEdit: (invoice: Invoice) => void;
-  onSendReminder: (invoice: Invoice) => void;
+  invoices: InvoiceOutSchema[];
+  onEdit: (invoice: InvoiceOutSchema) => void;
+  onSendReminder: (invoice: InvoiceOutSchema) => void;
+  onMarkAsPaid: (invoice: InvoiceOutSchema) => void;
+  onCancel: (invoice: InvoiceOutSchema) => void;
+  onDelete: (invoice: InvoiceOutSchema) => void;
 };
 
 export function InvoicesTable({
   invoices,
   onEdit,
   onSendReminder,
+  onMarkAsPaid,
+  onCancel,
+  onDelete,
 }: InvoicesTableProps) {
   const hasResults = invoices.length > 0;
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount);
-  };
-
   return (
-    <ScrollArea className="w-full overflow-auto">
+    <ScrollArea className="w-full">
       <div className="min-w-[720px]">
         <Table className="text-sm">
           <TableHeader>
@@ -73,30 +80,37 @@ export function InvoicesTable({
                   <TableCell className="py-4 pl-4 font-mono text-xs">
                     <span
                       className="block max-w-[120px] truncate"
-                      title={invoice.invoiceNumber}
+                      title={invoice.invoice_number}
                     >
-                      {invoice.invoiceNumber}
+                      {invoice.invoice_number}
                     </span>
                   </TableCell>
                   <TableCell className="py-4 font-semibold text-foreground">
                     <span
                       className="block max-w-[180px] truncate"
-                      title={invoice.customerName}
+                      title={invoice.customer_name}
                     >
-                      {invoice.customerName}
+                      {invoice.customer_name}
                     </span>
                   </TableCell>
                   <TableCell className="py-4 text-muted-foreground">
-                    {new Date(invoice.issueDate).toLocaleDateString()}
+                    {new Date(invoice.issue_date).toLocaleDateString()}
                   </TableCell>
                   <TableCell className="py-4 text-muted-foreground">
-                    {new Date(invoice.dueDate).toLocaleDateString()}
+                    {new Date(invoice.due_date).toLocaleDateString()}
                   </TableCell>
                   <TableCell className="py-4 font-mono">
-                    {formatCurrency(invoice.total)}
+                    {formatCurrency(Number(invoice.total))}
                   </TableCell>
                   <TableCell className="py-4">
-                    <InvoiceStatusBadge status={invoice.status} />
+                    <div className="flex items-center gap-2">
+                      <InvoiceStatusBadge
+                        status={invoice.is_overdue ? "overdue" : invoice.status}
+                        isReminderSent={
+                          invoice.status === "sent" && invoice.is_overdue
+                        }
+                      />
+                    </div>
                   </TableCell>
                   <TableCell className="py-4 pr-4">
                     <DropdownMenu>
@@ -109,19 +123,64 @@ export function InvoicesTable({
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => onEdit(invoice)}>
-                          <FileText className="mr-2 h-4 w-4" />
-                          Edit Invoice
+
+                        {/* Edit is always available except for paid/cancelled */}
+                        {invoice.status !== "paid" &&
+                          invoice.status !== "cancelled" && (
+                            <DropdownMenuItem onClick={() => onEdit(invoice)}>
+                              <FileText className="mr-2 h-4 w-4" />
+                              Edit Invoice
+                            </DropdownMenuItem>
+                          )}
+
+                        {/* Send Reminder - only for sent or overdue invoices */}
+                        {invoice.status !== "paid" &&
+                          invoice.status !== "cancelled" && (
+                            <DropdownMenuItem
+                              onClick={() => onSendReminder(invoice)}
+                            >
+                              <Send className="mr-2 h-4 w-4" />
+                              Send Reminder
+                            </DropdownMenuItem>
+                          )}
+
+                        {/* Mark as Paid - only for sent or overdue invoices */}
+                        {invoice.status !== "paid" &&
+                          invoice.status !== "cancelled" && (
+                            <DropdownMenuItem
+                              onClick={() => onMarkAsPaid(invoice)}
+                            >
+                              <CheckCircle className="mr-2 h-4 w-4" />
+                              Mark as Paid
+                            </DropdownMenuItem>
+                          )}
+
+                        {/* Separator before destructive actions */}
+                        {invoice.status !== "paid" &&
+                          invoice.status !== "cancelled" && (
+                            <DropdownMenuSeparator />
+                          )}
+
+                        {/* Cancel Invoice - not available for already cancelled or paid */}
+                        {invoice.status !== "cancelled" &&
+                          invoice.status !== "paid" && (
+                            <DropdownMenuItem
+                              onClick={() => onCancel(invoice)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <X className="mr-2 h-4 w-4" />
+                              Cancel Invoice
+                            </DropdownMenuItem>
+                          )}
+
+                        {/* Delete is always available */}
+                        <DropdownMenuItem
+                          onClick={() => onDelete(invoice)}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete Invoice
                         </DropdownMenuItem>
-                        {(invoice.status === "sent" ||
-                          invoice.status === "overdue") && (
-                          <DropdownMenuItem
-                            onClick={() => onSendReminder(invoice)}
-                          >
-                            <Send className="mr-2 h-4 w-4" />
-                            Send Reminder
-                          </DropdownMenuItem>
-                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -131,6 +190,7 @@ export function InvoicesTable({
           </TableBody>
         </Table>
       </div>
+      <ScrollBar orientation="horizontal" />
     </ScrollArea>
   );
 }

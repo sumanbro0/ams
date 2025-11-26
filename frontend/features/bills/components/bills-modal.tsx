@@ -70,29 +70,29 @@ export function BillModal({ open, onOpenChange, bill }: BillModalProps) {
     },
   });
 
-  // useEffect(() => {
-  //   if (bill) {
-  //     reset({
-  //       bill_number: bill.bill_number,
-  //       vendor_name: bill.vendor_name,
-  //       amount: bill.amount,
-  //       status: bill.status,
-  //       note: bill.note || "",
-  //       due_date: bill.due_date,
-  //       issue_date: bill.issue_date,
-  //     });
-  //   } else {
-  //     reset({
-  //       bill_number: `BILL-${Date.now().toString().slice(-6)}`,
-  //       vendor_name: "",
-  //       amount: 0,
-  //       status: "unpaid",
-  //       note: "",
-  //       due_date: new Date().toISOString().split("T")[0],
-  //       issue_date: new Date().toISOString().split("T")[0],
-  //     });
-  //   }
-  // }, [bill, reset]);
+  useEffect(() => {
+    if (bill) {
+      reset({
+        bill_number: bill.bill_number,
+        vendor_name: bill.vendor_name,
+        amount: bill.amount,
+        status: bill.status,
+        note: bill.note || "",
+        due_date: bill.due_date,
+        issue_date: bill.issue_date,
+      });
+    } else {
+      reset({
+        bill_number: `BILL-${Date.now().toString().slice(-6)}`,
+        vendor_name: "",
+        amount: 0,
+        status: "unpaid",
+        note: "",
+        due_date: new Date().toISOString().split("T")[0],
+        issue_date: new Date().toISOString().split("T")[0],
+      });
+    }
+  }, [bill, reset]);
 
   const onFormSubmit = (data: BillCreateSchema) => {
     const formattedData = {

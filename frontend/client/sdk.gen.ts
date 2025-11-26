@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateAccountData, CreateAccountResponses, CreateBillData, CreateBillResponses, CreateTransactionData, CreateTransactionResponses, DeleteAccountData, DeleteAccountResponses, DeleteBillData, DeleteBillResponses, DeleteTransactionData, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryResponses, GetBillsData, GetBillsResponses, GetBillSummaryData, GetBillSummaryResponses, GetMeData, GetMeErrors, GetMeResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionSelectListData, GetTransactionSelectListResponses, GetTransactionsResponses, LoginData, LoginErrors, LoginResponses, MarkBillAsPaidData, MarkBillAsPaidResponses, MarkBillAsUnpaidData, MarkBillAsUnpaidResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, UpdateAccountData, UpdateAccountResponses, UpdateBillData, UpdateBillResponses, UpdateTransactionData, UpdateTransactionResponses } from './types.gen';
+import type { CreateAccountData, CreateAccountResponses, CreateBillData, CreateBillResponses, CreateInvoiceData, CreateInvoiceResponses, CreateTransactionData, CreateTransactionResponses, DeleteAccountData, DeleteAccountResponses, DeleteBillData, DeleteBillResponses, DeleteInvoiceData, DeleteInvoiceResponses, DeleteTransactionData, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryResponses, GetBillsData, GetBillsResponses, GetBillSummaryData, GetBillSummaryResponses, GetInvoiceData, GetInvoiceResponses, GetMeData, GetMeErrors, GetMeResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionSelectListData, GetTransactionSelectListResponses, GetTransactionsResponses, ListInvoicesData, ListInvoicesResponses, LoginData, LoginErrors, LoginResponses, MarkAsApprovedData, MarkAsApprovedResponses, MarkBillAsPaidData, MarkBillAsPaidResponses, MarkBillAsUnpaidData, MarkBillAsUnpaidResponses, MarkInvoiceAsPaidData, MarkInvoiceAsPaidResponses, MarkInvoiceAsUnpaidData, MarkInvoiceAsUnpaidResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, SendPaymentReminderData, SendPaymentReminderResponses, UpdateAccountData, UpdateAccountResponses, UpdateBillData, UpdateBillResponses, UpdateInvoiceData, UpdateInvoiceResponses, UpdateInvoiceStatusData, UpdateInvoiceStatusResponses, UpdateTransactionData, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -270,6 +270,23 @@ export const deleteTransaction = <ThrowOnError extends boolean = false>(options:
 };
 
 /**
+ * Delete Transaction
+ */
+export const markAsApproved = <ThrowOnError extends boolean = false>(options: Options<MarkAsApprovedData, ThrowOnError>) => {
+    return (options.client ?? client).patch<MarkAsApprovedResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/transaction/{id}',
+        ...options
+    });
+};
+
+/**
  * Update Transaction
  */
 export const updateTransaction = <ThrowOnError extends boolean = false>(options: Options<UpdateTransactionData, ThrowOnError>) => {
@@ -398,5 +415,173 @@ export const updateAccount = <ThrowOnError extends boolean = false>(options: Opt
             'Content-Type': 'application/json',
             ...options.headers
         }
+    });
+};
+
+/**
+ * List Invoices
+ */
+export const listInvoices = <ThrowOnError extends boolean = false>(options?: Options<ListInvoicesData, ThrowOnError>) => {
+    return (options?.client ?? client).get<ListInvoicesResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/',
+        ...options
+    });
+};
+
+/**
+ * Create Invoice
+ */
+export const createInvoice = <ThrowOnError extends boolean = false>(options: Options<CreateInvoiceData, ThrowOnError>) => {
+    return (options.client ?? client).post<CreateInvoiceResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        }
+    });
+};
+
+/**
+ * Delete Invoice
+ */
+export const deleteInvoice = <ThrowOnError extends boolean = false>(options: Options<DeleteInvoiceData, ThrowOnError>) => {
+    return (options.client ?? client).delete<DeleteInvoiceResponses, unknown, ThrowOnError>({
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/{invoice_id}',
+        ...options
+    });
+};
+
+/**
+ * Get Invoice
+ */
+export const getInvoice = <ThrowOnError extends boolean = false>(options: Options<GetInvoiceData, ThrowOnError>) => {
+    return (options.client ?? client).get<GetInvoiceResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/{invoice_id}',
+        ...options
+    });
+};
+
+/**
+ * Update Invoice
+ */
+export const updateInvoice = <ThrowOnError extends boolean = false>(options: Options<UpdateInvoiceData, ThrowOnError>) => {
+    return (options.client ?? client).put<UpdateInvoiceResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/{invoice_id}',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        }
+    });
+};
+
+/**
+ * Mark Invoice As Paid
+ */
+export const markInvoiceAsPaid = <ThrowOnError extends boolean = false>(options: Options<MarkInvoiceAsPaidData, ThrowOnError>) => {
+    return (options.client ?? client).post<MarkInvoiceAsPaidResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/{invoice_id}/mark-paid',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        }
+    });
+};
+
+/**
+ * Mark Invoice As Unpaid
+ */
+export const markInvoiceAsUnpaid = <ThrowOnError extends boolean = false>(options: Options<MarkInvoiceAsUnpaidData, ThrowOnError>) => {
+    return (options.client ?? client).patch<MarkInvoiceAsUnpaidResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/{invoice_id}/mark-unpaid',
+        ...options
+    });
+};
+
+/**
+ * Send Payment Reminder
+ */
+export const sendPaymentReminder = <ThrowOnError extends boolean = false>(options: Options<SendPaymentReminderData, ThrowOnError>) => {
+    return (options.client ?? client).post<SendPaymentReminderResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/{invoice_id}/send-reminder',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        }
+    });
+};
+
+/**
+ * Update Status
+ */
+export const updateInvoiceStatus = <ThrowOnError extends boolean = false>(options: Options<UpdateInvoiceStatusData, ThrowOnError>) => {
+    return (options.client ?? client).patch<UpdateInvoiceStatusResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/{invoice_id}/status',
+        ...options
     });
 };

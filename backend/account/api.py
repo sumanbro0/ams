@@ -8,7 +8,7 @@ from utils.auth import JWTAuth
 from django.db import models
 
 
-router = Router(auth=JWTAuth())
+router = Router(auth=JWTAuth(), tags=["bank_accounts"])
 
 
 @router.get("/", operation_id="get_account",response=list[AccountReadSchema])

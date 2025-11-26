@@ -8,7 +8,7 @@ from .schema import BillSchema,BillCreateSchema,BillUpdateSchema,BillFilter,Bill
 from schemas import IdSchema,SuccessSchema
 from utils.auth import JWTAuth
 
-router = Router(auth=JWTAuth())
+router = Router(auth=JWTAuth(), tags=["bills"])
 
 @router.get("/",response=list[BillSchema],operation_id="get_bills")
 @paginate(PageNumberPagination)
@@ -101,3 +101,5 @@ def delete_bill(request,id:int):
         return 200,SuccessSchema(detail="Bill deleted successfully",data=IdSchema(id=id))
     except Exception as e:
         raise HttpError(400,f"Bill deletion failed: {str(e)}")
+    
+

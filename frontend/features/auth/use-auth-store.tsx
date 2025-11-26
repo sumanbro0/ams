@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 interface AuthStore {
   accessToken: string | null;
@@ -25,14 +25,17 @@ export const useAuthStore = create<AuthStore>()(
     }),
     {
       name: "auth",
+      storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,
       }),
-      onRehydrateStorage: () => (state) => {
-        if (state) {
-          state._isHydrating = false;
-        }
+      onRehydrateStorage: () => {
+        return (state, error) => {
+          if (!error && state) {
+            state._isHydrating = false;
+          }
+        };
       },
     }
   )

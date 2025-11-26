@@ -1,47 +1,66 @@
 "use client";
 
-import { Control, FieldErrors } from "react-hook-form";
+import { Control, FieldErrors, useWatch } from "react-hook-form";
 import { Controller } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import {
   Field,
   FieldContent,
-  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { InvoiceFormData } from "../../types";
+import { CURRENCY, formatCurrency } from "@/lib/utils";
+import { InvoiceCreateSchema } from "@/client";
 
 interface InvoiceCalculationsFieldsProps {
-  control: Control<InvoiceFormData>;
-  errors: FieldErrors<InvoiceFormData>;
-  subtotal: number;
-  total: number;
+  control: Control<InvoiceCreateSchema>;
+  errors: FieldErrors<InvoiceCreateSchema>;
 }
 
 export function InvoiceCalculationsFields({
   control,
   errors,
-  subtotal,
-  total,
 }: InvoiceCalculationsFieldsProps) {
+  const items = useWatch({
+    control,
+    name: "items",
+    defaultValue: [],
+  });
+  const taxRate = useWatch({
+    control,
+    name: "tax_rate",
+    defaultValue: 0,
+  });
+  const discount = useWatch({
+    control,
+    name: "discount",
+    defaultValue: 0,
+  });
+
+  const subtotal = items.reduce(
+    (sum, item) => sum + (Number(item.rate) * item.quantity || 0),
+    0
+  );
+  const taxAmount = (subtotal * Number(taxRate)) / 100;
+  const total = subtotal + taxAmount - Number(discount);
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center py-4 border-t">
         <span className="text-muted-foreground">Subtotal</span>
-        <span className="font-medium">${subtotal.toFixed(2)}</span>
+        <span className="font-medium">{formatCurrency(subtotal)}</span>
       </div>
 
       <FieldGroup className="grid gap-6 md:grid-cols-2">
         <Controller
-          name="taxRate"
+          name="tax_rate"
           control={control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="taxRate">Tax Rate (%)</FieldLabel>
+              <FieldLabel htmlFor="tax_rate">Tax Rate (%)</FieldLabel>
               <FieldContent>
                 <Input
-                  id="taxRate"
+                  id="tax_rate"
                   type="number"
                   min="0"
                   max="100"
@@ -62,7 +81,7 @@ export function InvoiceCalculationsFields({
           control={control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor="discount">Discount ($)</FieldLabel>
+              <FieldLabel htmlFor="discount">Discount ({CURRENCY})</FieldLabel>
               <FieldContent>
                 <Input
                   id="discount"
@@ -83,7 +102,7 @@ export function InvoiceCalculationsFields({
 
       <div className="flex justify-between items-center py-4 border-t">
         <span className="text-lg font-semibold">Total</span>
-        <span className="text-xl font-bold">${total.toFixed(2)}</span>
+        <span className="text-xl font-bold">{formatCurrency(total)}</span>
       </div>
     </div>
   );
