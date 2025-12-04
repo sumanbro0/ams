@@ -91,7 +91,7 @@ export function AppSidebar({
             >
               <a href="#">
                 <Logo className="size-5!" />
-                <span className="text-base font-semibold">Account Manager</span>
+                <span className="text-base font-semibold">Forge AMS</span>
               </a>
             </SidebarMenuButton>
           </SidebarMenuItem>

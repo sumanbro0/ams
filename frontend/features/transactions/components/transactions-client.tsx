@@ -205,7 +205,7 @@ export function TransactionsClient() {
   }, []);
 
   return (
-    <>
+    <div className="space-y-4 p-4 pt-6 md:p-8">
       <TransactionsHeader onAddTransaction={handleAddTransaction} />
 
       <div className="space-y-6 rounded-xl border bg-card p-6 shadow-sm">
@@ -247,6 +247,6 @@ export function TransactionsClient() {
         transaction={deletingTransaction}
         isDeleting={deleteMutation.isPending}
       />
-    </>
+    </div>
   );
 }

@@ -144,7 +144,7 @@ export function BillsClient() {
   const hasAppliedFilters = !areFiltersEqual(appliedFilters, DEFAULT_FILTERS);
 
   return (
-    <>
+    <div className="space-y-4 p-4 pt-6 md:p-8">
       <BillsHeader onAddBill={handleAddBill} />
       <Suspense fallback={<BillsSummarySkeleton />}>
         <BillsSummary />
@@ -182,6 +182,6 @@ export function BillsClient() {
         onOpenChange={setIsPaidDialogOpen}
         bill={markingBill}
       />
-    </>
+    </div>
   );
 }

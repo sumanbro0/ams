@@ -15,8 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AMS",
-  description: "Account Management System",
+  title: "Forge AMS",
+  keywords: ["Forge AMS", "Account Management System", "Forge Finance"],
+  description: "Forge Account Management System",
 };
 
 export default function RootLayout({

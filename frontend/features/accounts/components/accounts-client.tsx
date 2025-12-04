@@ -133,7 +133,7 @@ export function AccountsClient() {
   const hasAppliedFilters = !areFiltersEqual(appliedFilters, DEFAULT_FILTERS);
 
   return (
-    <>
+    <div className="space-y-4 p-4 pt-6 md:p-8">
       <AccountsHeader onAddAccount={handleAddAccount} />
 
       <div className="space-y-6 rounded-xl border bg-card p-6 shadow-sm">
@@ -166,6 +166,6 @@ export function AccountsClient() {
         onOpenChange={setIsDialogOpen}
         account={editingAccount}
       />
-    </>
+    </div>
   );
 }

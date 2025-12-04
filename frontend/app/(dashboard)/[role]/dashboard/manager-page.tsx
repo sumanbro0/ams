@@ -73,15 +73,20 @@ export default function ManagerDashboard() {
   const cashFlow = 89000;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 p-2 pt-6 sm:p-4 md:p-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Manager Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            Manager Dashboard
+          </h1>
           <p className="text-muted-foreground">
             Strategic financial overview and insights
           </p>
         </div>
-        <Badge variant="outline" className="text-orange-600 border-orange-600">
+        <Badge
+          variant="outline"
+          className="text-orange-600 border-orange-600 w-fit"
+        >
           <AlertCircle className="mr-1 h-3 w-3" />5 Pending Approvals
         </Badge>
       </div>
@@ -222,7 +227,7 @@ export default function ManagerDashboard() {
                   color: "var(--chart-2)",
                 },
               }}
-              className="h-[300px]"
+              className="h-[300px] w-full"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={comparisonData}>
@@ -240,17 +245,17 @@ export default function ManagerDashboard() {
         </Card>
 
         {/* Top Expense Categories */}
-        <Card>
+        <Card className="relative">
           <CardHeader>
             <CardTitle>Top Expense Categories</CardTitle>
             <CardDescription>Current quarter breakdown</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="md:w-full">
             <ChartContainer
               config={{
                 salaries: {
                   label: "Salaries",
-                  color: "    var(--chart-1)",
+                  color: "var(--chart-1)",
                 },
                 operations: {
                   label: "Operations",
@@ -269,45 +274,42 @@ export default function ManagerDashboard() {
                   color: "var(--chart-5)",
                 },
               }}
-              className="h-[300px]"
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Pie
-                    data={[
-                      { name: "salaries", value: 45000 },
-                      { name: "operations", value: 28000 },
-                      { name: "marketing", value: 15000 },
-                      { name: "software", value: 12000 },
-                      { name: "utilities", value: 8000 },
-                    ]}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={({ name, percent }) => {
-                      const labels = {
-                        salaries: "Salaries",
-                        operations: "Operations",
-                        marketing: "Marketing",
-                        software: "Software",
-                        utilities: "Utilities",
-                      };
-                      return `${labels[name as keyof typeof labels]} ${(
-                        percent * 100
-                      ).toFixed(0)}%`;
-                    }}
-                    outerRadius={80}
-                    dataKey="value"
-                  >
-                    <Cell fill="var(--color-salaries)" />
-                    <Cell fill="var(--color-operations)" />
-                    <Cell fill="var(--color-marketing)" />
-                    <Cell fill="var(--color-software)" />
-                    <Cell fill="var(--color-utilities)" />
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
+              <PieChart>
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Pie
+                  data={[
+                    { name: "salaries", value: 45000 },
+                    { name: "operations", value: 28000 },
+                    { name: "marketing", value: 15000 },
+                    { name: "software", value: 12000 },
+                    { name: "utilities", value: 8000 },
+                  ]}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, percent }) => {
+                    const labels = {
+                      salaries: "Salaries",
+                      operations: "Operations",
+                      marketing: "Marketing",
+                      software: "Software",
+                      utilities: "Utilities",
+                    };
+                    return `${labels[name as keyof typeof labels]} ${(
+                      percent * 100
+                    ).toFixed(0)}%`;
+                  }}
+                  outerRadius={80}
+                  dataKey="value"
+                >
+                  <Cell fill="var(--color-salaries)" />
+                  <Cell fill="var(--color-operations)" />
+                  <Cell fill="var(--color-marketing)" />
+                  <Cell fill="var(--color-software)" />
+                  <Cell fill="var(--color-utilities)" />
+                </Pie>
+              </PieChart>
             </ChartContainer>
             <div className="mt-4 space-y-2">
               {expenseCategories.map((category, idx) => (

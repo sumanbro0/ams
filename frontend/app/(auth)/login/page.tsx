@@ -75,12 +75,10 @@ export default function LoginPage() {
           <div className="mb-12">
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg">
-                <span className="text-white font-bold text-lg">𝐀𝐌</span>
+                <span className="text-white font-bold text-lg">𝐅𝐀</span>
               </div>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight">
-                  Account Manager
-                </h1>
+                <h1 className="text-2xl font-bold tracking-tight">Forge FMS</h1>
                 <p className="text-xs text-muted-foreground">
                   Financial Excellence
                 </p>

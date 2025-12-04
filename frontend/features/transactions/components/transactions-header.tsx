@@ -9,11 +9,9 @@ export function TransactionsHeader({
   onAddTransaction,
 }: TransactionsHeaderProps) {
   return (
-    <div className="mb-6 flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground lg:text-4xl">
-          Transactions
-        </h1>
+    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Transactions</h1>
         <p className="text-muted-foreground">
           Monitor deposits, withdrawals, and approvals in real time.
         </p>
