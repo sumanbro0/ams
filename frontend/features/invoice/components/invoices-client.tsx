@@ -165,7 +165,7 @@ export function InvoicesClient() {
   const hasAppliedFilters = !areFiltersEqual(appliedFilters, DEFAULT_FILTERS);
 
   return (
-    <div className="space-y-4 p-4 pt-6 md:p-8">
+    <div className="space-y-4 pt-6 md:p-8">
       <InvoicesHeader onAddInvoice={handleAddInvoice} />
       <div className="space-y-6 rounded-xl border bg-card p-6 shadow-sm">
         <InvoicesFilters

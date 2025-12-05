@@ -109,7 +109,7 @@ const pendingInvoices = [
 
 export default function AccountantDashboard() {
   return (
-    <div className="space-y-4 p-4 pt-6 md:p-8">
+    <div className="space-y-4 pt-6 md:p-8 ">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">

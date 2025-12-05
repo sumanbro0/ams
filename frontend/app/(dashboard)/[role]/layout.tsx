@@ -29,7 +29,7 @@ const DashboardLayout = async ({
       <SidebarInset>
         <SiteHeader />
         <div className="flex flex-1 flex-col">
-          <div className="@container/main flex flex-1 flex-col gap-2 p-6 md:p-8 ">
+          <div className="@container/main flex flex-1 flex-col gap-2 p-4 md:p-8 ">
             {children}
           </div>
         </div>

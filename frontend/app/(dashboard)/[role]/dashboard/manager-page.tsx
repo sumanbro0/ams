@@ -73,7 +73,7 @@ export default function ManagerDashboard() {
   const cashFlow = 89000;
 
   return (
-    <div className="space-y-4 p-2 pt-6 sm:p-4 md:p-8">
+    <div className="space-y-4 pt-6 md:p-8 flex-1">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">

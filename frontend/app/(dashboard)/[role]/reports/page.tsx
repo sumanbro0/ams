@@ -37,7 +37,7 @@ export default function ReportsPage() {
   }, []);
 
   return (
-    <div className="space-y-4 p-2 pt-6 sm:p-4 md:p-8">
+    <div className="space-y-4  pt-6  md:p-8">
       <ReportHeader onExport={exportToPDF} isExporting={isExporting} />
 
       <div className="space-y-4">

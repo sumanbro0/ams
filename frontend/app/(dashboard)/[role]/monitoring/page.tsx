@@ -154,7 +154,7 @@ export default function MonitoringPage() {
   };
 
   return (
-    <div className="space-y-4 p-4 pt-6 md:p-8">
+    <div className="space-y-4 pt-6 md:p-8">
       <MonitoringHeader />
 
       <div className="space-y-4">
