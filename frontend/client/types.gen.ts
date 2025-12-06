@@ -467,6 +467,247 @@ export type TransactionWriteSchema = {
 };
 
 /**
+ * AccountTransactionSummarySchema
+ */
+export type AccountTransactionSummarySchema = {
+    /**
+     * Account Id
+     */
+    account_id: string;
+    /**
+     * Account Name
+     */
+    account_name: string;
+    /**
+     * Total Transactions
+     */
+    total_transactions: number;
+    /**
+     * Balance
+     */
+    balance: number;
+};
+
+/**
+ * CashFlowChartData
+ */
+export type CashFlowChartData = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Balance
+     */
+    balance: number;
+};
+
+/**
+ * CashFlowSummarySchema
+ */
+export type CashFlowSummarySchema = {
+    /**
+     * Starting Balance
+     */
+    starting_balance: number;
+    /**
+     * Ending Balance
+     */
+    ending_balance: number;
+    /**
+     * Total Deposits
+     */
+    total_deposits: number;
+    /**
+     * Total Withdrawals
+     */
+    total_withdrawals: number;
+    /**
+     * Chart Data
+     */
+    chart_data: Array<CashFlowChartData>;
+};
+
+/**
+ * CategoryBreakdownSchema
+ */
+export type CategoryBreakdownSchema = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Total Amount
+     */
+    total_amount: number;
+};
+
+/**
+ * First_row_stats
+ */
+export type FirstRowStats = {
+    /**
+     * Total Income
+     */
+    total_income: number;
+    /**
+     * Total Expense
+     */
+    total_expense: number;
+    /**
+     * Net Profit
+     */
+    net_profit: number;
+    /**
+     * Transactions Count
+     */
+    transactions_count: number;
+    /**
+     * Past Total Income
+     */
+    past_total_income: number;
+    /**
+     * Past Total Expense
+     */
+    past_total_expense: number;
+    /**
+     * Past Net Profit
+     */
+    past_net_profit: number;
+    /**
+     * Past Transactions Count
+     */
+    past_transactions_count: number;
+};
+
+/**
+ * IncomeStatement
+ */
+export type IncomeStatement = {
+    /**
+     * Revenue
+     */
+    revenue: Array<CategoryBreakdownSchema>;
+    /**
+     * Expense
+     */
+    expense: Array<CategoryBreakdownSchema>;
+    /**
+     * Net Income
+     */
+    net_income: number;
+};
+
+/**
+ * KeyMetricsSchema
+ */
+export type KeyMetricsSchema = {
+    /**
+     * Avg Transaction Size
+     */
+    avg_transaction_size: number;
+    /**
+     * Failed Transactions
+     */
+    failed_transactions: number;
+    most_used_payment_method: PaymentMethodCountSchema;
+    top_spending_category: CategoryBreakdownSchema;
+};
+
+/**
+ * PaymentMethodCountSchema
+ */
+export type PaymentMethodCountSchema = {
+    payment_method: PaymentMethod;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * ReportSchema
+ */
+export type ReportSchema = {
+    first_row_stats?: FirstRowStats | null;
+    income_statement?: IncomeStatement | null;
+    cash_flow_summary?: CashFlowSummarySchema | null;
+    /**
+     * Account Summaries
+     */
+    account_summaries?: Array<AccountTransactionSummarySchema>;
+    /**
+     * Transaction Status Counts
+     */
+    transaction_status_counts?: Array<TransactionStatusCountSchema>;
+    /**
+     * Top Spending Categories
+     */
+    top_spending_categories?: Array<CategoryBreakdownSchema>;
+    /**
+     * Payment Method Counts
+     */
+    payment_method_counts?: Array<PaymentMethodCountSchema>;
+    /**
+     * Status Breakdown
+     */
+    status_breakdown?: Array<TransactionStatusCountSchema>;
+    /**
+     * Trends
+     */
+    trends?: Array<TrendSchema>;
+    key_metrics?: KeyMetricsSchema | null;
+    /**
+     * Date From
+     */
+    date_from: string;
+    /**
+     * Date To
+     */
+    date_to: string;
+};
+
+/**
+ * SuccessSchema[Union[ReportSchema, NoneType]]
+ */
+export type SuccessSchemaUnionReportSchemaNoneType = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: ReportSchema | null;
+};
+
+/**
+ * TransactionStatusCountSchema
+ */
+export type TransactionStatusCountSchema = {
+    status: TransactionStatus;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * TrendSchema
+ */
+export type TrendSchema = {
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Deposits
+     */
+    deposits: number;
+    /**
+     * Withdrawals
+     */
+    withdrawals: number;
+};
+
+/**
  * TransactionSelectListSchema
  */
 export type TransactionSelectListSchema = {
@@ -1216,6 +1457,31 @@ export type CreateTransactionResponses = {
 };
 
 export type CreateTransactionResponse = CreateTransactionResponses[keyof CreateTransactionResponses];
+
+export type GetReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+    };
+    url: '/api/transaction/report';
+};
+
+export type GetReportResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaUnionReportSchemaNoneType;
+};
+
+export type GetReportResponse = GetReportResponses[keyof GetReportResponses];
 
 export type GetTransactionSelectListData = {
     body?: never;

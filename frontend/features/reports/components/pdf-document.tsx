@@ -13,19 +13,15 @@ import {
   Line,
   G,
 } from "@react-pdf/renderer";
-import {
-  revenueData,
-  revenueByCategoryData,
-  expenseByCategoryData,
-  transactionStatusData,
-  paymentMethodData,
-  dailyBalanceTrendData,
-  accountSummaryData,
-  depositsWithdrawalsTrendData,
-  keyMetricsData,
-  cashFlowSummary,
-} from "../data";
-import { CURRENCY } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
+import { format, parseISO } from "date-fns";
+import type { ReportSchema } from "@/client/types.gen";
+
+// Props interface
+interface PDFDocumentProps {
+  data?: ReportSchema | null;
+  dateRange: { from: string; to: string };
+}
 
 // Styles
 const styles = StyleSheet.create({
@@ -198,12 +194,19 @@ const styles = StyleSheet.create({
   },
 });
 
-// Helper function to format currency for PDF (uses CURRENCY from lib/utils)
-const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: CURRENCY,
-  }).format(value);
+// Helper for date formatting
+const formatDateForDisplay = (dateStr: string) => {
+  return format(new Date(dateStr), "MMM d, yyyy");
+};
+
+// Helper for chart date labels (daily: "Jan 2")
+const formatChartDate = (dateStr: string) => {
+  return format(new Date(dateStr), "MMM d");
+};
+
+// Helper for chart month labels (monthly: "Jan 2025")
+const formatChartMonth = (monthStr: string) => {
+  return format(parseISO(`${monthStr}-01`), "MMM yyyy");
 };
 
 // Simple Bar Chart Component
@@ -500,7 +503,6 @@ interface HorizontalBarChartProps {
   barHeight?: number;
   barColor?: string;
 }
-
 const HorizontalBarChart = ({
   data,
   width = 400,
@@ -516,6 +518,9 @@ const HorizontalBarChart = ({
       {data.map((item, index) => {
         const barWidth = (item.value / maxValue) * chartWidth;
         const y = 5 + index * (barHeight + 8);
+        const valueText = formatCurrency(item.value);
+        const textFitsInside = barWidth > 250;
+
         return (
           <G key={index}>
             {/* Label */}
@@ -539,11 +544,15 @@ const HorizontalBarChart = ({
             />
             {/* Value */}
             <Text
-              x={105 + barWidth}
+              x={textFitsInside ? 100 + barWidth - 5 : 105 + barWidth}
               y={y + barHeight / 2 + 3}
-              style={{ fontSize: 8, fill: "#6b7280" }}
+              textAnchor={textFitsInside ? "end" : "start"}
+              style={{
+                fontSize: 8,
+                fill: textFitsInside ? "#ffffff" : "#6b7280",
+              }}
             >
-              ${item.value.toLocaleString()}
+              {valueText}
             </Text>
           </G>
         );
@@ -551,7 +560,6 @@ const HorizontalBarChart = ({
     </Svg>
   );
 };
-
 // Page Footer Component
 const PageFooter = ({ pageNumber }: { pageNumber: number }) => (
   <View style={styles.footer} fixed>
@@ -590,18 +598,34 @@ const Legend = ({ items }: { items: { label: string; color: string }[] }) => (
 );
 
 // Main PDF Document
-export const PDFDocument = () => {
-  const totalRevenue = revenueByCategoryData.reduce(
-    (acc, curr) => acc + curr.amount,
+export const PDFDocument = ({ data, dateRange }: PDFDocumentProps) => {
+  // Extract data with fallbacks
+  const firstRowStats = data?.first_row_stats;
+  const incomeStatement = data?.income_statement;
+  const cashFlow = data?.cash_flow_summary;
+  const accountSummaries = data?.account_summaries ?? [];
+  const transactionStatusCounts = data?.transaction_status_counts ?? [];
+  const topSpendingCategories = data?.top_spending_categories ?? [];
+  const paymentMethodCounts = data?.payment_method_counts ?? [];
+  const trends = data?.trends ?? [];
+  const keyMetrics = data?.key_metrics;
+
+  // Calculate totals
+  const totalIncome = firstRowStats?.total_income ?? 0;
+  const totalExpenses = firstRowStats?.total_expense ?? 0;
+  const netProfit = firstRowStats?.net_profit ?? 0;
+  const transactionCount = firstRowStats?.transactions_count ?? 0;
+
+  const revenue = incomeStatement?.revenue ?? [];
+  const expenses = incomeStatement?.expense ?? [];
+  const netIncome = incomeStatement?.net_income ?? 0;
+
+  const totalRevenue = revenue.reduce(
+    (acc, curr) => acc + curr.total_amount,
     0
   );
-  const totalExpenses = expenseByCategoryData.reduce(
-    (acc, curr) => acc + curr.amount,
-    0
-  );
-  const netIncome = totalRevenue - totalExpenses;
-  const totalTransactions = transactionStatusData.reduce(
-    (acc, curr) => acc + curr.count,
+  const totalExpense = expenses.reduce(
+    (acc, curr) => acc + curr.total_amount,
     0
   );
 
@@ -615,7 +639,8 @@ export const PDFDocument = () => {
             Overview of your financial performance
           </Text>
           <Text style={styles.dateText}>
-            Report Period: Jan 20, 2023 - Feb 9, 2023
+            Report Period: {formatDateForDisplay(dateRange.from)} -{" "}
+            {formatDateForDisplay(dateRange.to)}
           </Text>
         </View>
 
@@ -625,30 +650,33 @@ export const PDFDocument = () => {
           <View style={styles.summaryRow}>
             <View style={styles.summaryCard}>
               <Text style={styles.summaryCardTitle}>Total Income</Text>
-              <Text style={styles.summaryCardValue}>$45,231.89</Text>
-              <Text style={[styles.summaryCardChange, styles.positiveChange]}>
-                +20.1% from last month
+              <Text style={styles.summaryCardValue}>
+                {formatCurrency(totalIncome)}
               </Text>
             </View>
             <View style={styles.summaryCard}>
               <Text style={styles.summaryCardTitle}>Total Expenses</Text>
-              <Text style={styles.summaryCardValue}>$12,345.00</Text>
-              <Text style={[styles.summaryCardChange, styles.negativeChange]}>
-                +4.5% from last month
+              <Text style={styles.summaryCardValue}>
+                {formatCurrency(totalExpenses)}
               </Text>
             </View>
             <View style={styles.summaryCard}>
               <Text style={styles.summaryCardTitle}>Net Profit</Text>
-              <Text style={styles.summaryCardValue}>$32,886.89</Text>
-              <Text style={[styles.summaryCardChange, styles.positiveChange]}>
-                +12.3% from last month
+              <Text
+                style={[
+                  styles.summaryCardValue,
+                  netProfit >= 0
+                    ? styles.positiveChange
+                    : styles.negativeChange,
+                ]}
+              >
+                {formatCurrency(netProfit)}
               </Text>
             </View>
             <View style={styles.summaryCard}>
               <Text style={styles.summaryCardTitle}>Transactions</Text>
-              <Text style={styles.summaryCardValue}>+573</Text>
-              <Text style={[styles.summaryCardChange, styles.positiveChange]}>
-                +201 since last hour
+              <Text style={styles.summaryCardValue}>
+                {transactionCount.toLocaleString()}
               </Text>
             </View>
           </View>
@@ -661,27 +689,27 @@ export const PDFDocument = () => {
             <View style={[styles.metricCard, styles.gridCol2]}>
               <Text style={styles.metricLabel}>Average Transaction Size</Text>
               <Text style={styles.metricValue}>
-                {formatCurrency(keyMetricsData.avgTransactionSize)}
+                {formatCurrency(keyMetrics?.avg_transaction_size ?? 0)}
               </Text>
             </View>
             <View style={[styles.metricCard, styles.gridCol2]}>
               <Text style={styles.metricLabel}>Most Used Payment Method</Text>
               <Text style={styles.metricValue}>
-                {keyMetricsData.mostUsedPaymentMethod}
+                {keyMetrics?.most_used_payment_method?.payment_method ?? "N/A"}
               </Text>
             </View>
           </View>
           <View style={styles.gridRow}>
             <View style={[styles.metricCard, styles.gridCol2]}>
-              <Text style={styles.metricLabel}>Failed Transaction Rate</Text>
+              <Text style={styles.metricLabel}>Failed Transactions</Text>
               <Text style={[styles.metricValue, { color: "#ef4444" }]}>
-                {keyMetricsData.failedTransactionPercent}%
+                {keyMetrics?.failed_transactions ?? 0}
               </Text>
             </View>
             <View style={[styles.metricCard, styles.gridCol2]}>
               <Text style={styles.metricLabel}>Top Spending Category</Text>
               <Text style={styles.metricValue}>
-                {keyMetricsData.topSpendingCategory}
+                {keyMetrics?.top_spending_category?.category ?? "N/A"}
               </Text>
             </View>
           </View>
@@ -716,7 +744,7 @@ export const PDFDocument = () => {
                 Amount
               </Text>
             </View>
-            {revenueByCategoryData.map((item, index) => (
+            {revenue.map((item, index) => (
               <View key={index} style={styles.tableRow}>
                 <Text style={[styles.tableCell, { flex: 2 }]}>
                   {item.category}
@@ -724,7 +752,7 @@ export const PDFDocument = () => {
                 <Text
                   style={[styles.tableCell, { flex: 1, textAlign: "right" }]}
                 >
-                  {formatCurrency(item.amount)}
+                  {formatCurrency(item.total_amount)}
                 </Text>
               </View>
             ))}
@@ -770,7 +798,7 @@ export const PDFDocument = () => {
                 Amount
               </Text>
             </View>
-            {expenseByCategoryData.map((item, index) => (
+            {expenses.map((item, index) => (
               <View key={index} style={styles.tableRow}>
                 <Text style={[styles.tableCell, { flex: 2 }]}>
                   {item.category}
@@ -778,7 +806,7 @@ export const PDFDocument = () => {
                 <Text
                   style={[styles.tableCell, { flex: 1, textAlign: "right" }]}
                 >
-                  {formatCurrency(item.amount)}
+                  {formatCurrency(item.total_amount)}
                 </Text>
               </View>
             ))}
@@ -794,7 +822,7 @@ export const PDFDocument = () => {
               <Text
                 style={[styles.tableCellBold, { flex: 1, textAlign: "right" }]}
               >
-                {formatCurrency(totalExpenses)}
+                {formatCurrency(totalExpense)}
               </Text>
             </View>
           </View>
@@ -838,13 +866,13 @@ export const PDFDocument = () => {
             <View style={[styles.metricCard, styles.gridCol2]}>
               <Text style={styles.metricLabel}>Opening Balance</Text>
               <Text style={styles.metricValue}>
-                {formatCurrency(cashFlowSummary.openingBalance)}
+                {formatCurrency(cashFlow?.starting_balance ?? 0)}
               </Text>
             </View>
             <View style={[styles.metricCard, styles.gridCol2]}>
               <Text style={styles.metricLabel}>Closing Balance</Text>
               <Text style={styles.metricValue}>
-                {formatCurrency(cashFlowSummary.closingBalance)}
+                {formatCurrency(cashFlow?.ending_balance ?? 0)}
               </Text>
             </View>
           </View>
@@ -852,74 +880,82 @@ export const PDFDocument = () => {
             <View style={[styles.metricCard, styles.gridCol2]}>
               <Text style={styles.metricLabel}>Total Deposits</Text>
               <Text style={[styles.metricValue, { color: "#10b981" }]}>
-                +{formatCurrency(cashFlowSummary.totalDeposits)}
+                +{formatCurrency(cashFlow?.total_deposits ?? 0)}
               </Text>
             </View>
             <View style={[styles.metricCard, styles.gridCol2]}>
               <Text style={styles.metricLabel}>Total Withdrawals</Text>
               <Text style={[styles.metricValue, { color: "#ef4444" }]}>
-                -{formatCurrency(cashFlowSummary.totalWithdrawals)}
+                -{formatCurrency(cashFlow?.total_withdrawals ?? 0)}
               </Text>
             </View>
           </View>
 
-          <Text
-            style={{
-              fontSize: 12,
-              fontWeight: "bold",
-              marginTop: 20,
-              marginBottom: 12,
-            }}
-          >
-            Daily Balance Trend
-          </Text>
-          <View style={styles.chartContainer}>
-            <SimpleAreaChart
-              data={dailyBalanceTrendData.map((d) => ({
-                label: d.date,
-                value: d.balance,
-              }))}
-              width={500}
-              height={180}
-              color="#3b82f6"
-            />
-          </View>
+          {cashFlow?.chart_data && cashFlow.chart_data.length > 0 && (
+            <>
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: "bold",
+                  marginTop: 20,
+                  marginBottom: 12,
+                }}
+              >
+                Daily Balance Trend
+              </Text>
+              <View style={styles.chartContainer}>
+                <SimpleAreaChart
+                  data={cashFlow.chart_data.map((d) => ({
+                    label: formatChartDate(d.date),
+                    value: d.balance,
+                  }))}
+                  width={500}
+                  height={180}
+                  color="#3b82f6"
+                />
+              </View>
+            </>
+          )}
         </View>
 
         <PageFooter pageNumber={3} />
       </Page>
 
       {/* Page 4: Trends */}
-      <Page size="A4" style={styles.page}>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Deposits vs Withdrawals Trend</Text>
-          <Text style={styles.sectionDescription}>
-            Comparison over the last 6 months.
-          </Text>
-          <View style={styles.chartContainer}>
-            <SimpleLineChart
-              data={depositsWithdrawalsTrendData.map((d) => ({
-                label: d.month,
-                values: [
-                  { key: "deposits", value: d.deposits },
-                  { key: "withdrawals", value: d.withdrawals },
-                ],
-              }))}
-              width={500}
-              height={250}
-              colors={["#10b981", "#ef4444"]}
-            />
-            <Legend
-              items={[
-                { label: "Deposits", color: "#10b981" },
-                { label: "Withdrawals", color: "#ef4444" },
-              ]}
-            />
+      {trends.length > 0 && (
+        <Page size="A4" style={styles.page}>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>
+              Deposits vs Withdrawals Trend
+            </Text>
+            <Text style={styles.sectionDescription}>
+              Comparison over the reporting period.
+            </Text>
+            <View style={styles.chartContainer}>
+              <SimpleLineChart
+                data={trends.map((d) => ({
+                  label: formatChartMonth(d.month),
+                  values: [
+                    { key: "deposits", value: d.deposits },
+                    { key: "withdrawals", value: d.withdrawals },
+                  ],
+                }))}
+                width={500}
+                height={250}
+                colors={["#10b981", "#ef4444"]}
+              />
+              <Legend
+                items={[
+                  { label: "Deposits", color: "#10b981" },
+                  { label: "Withdrawals", color: "#ef4444" },
+                ]}
+              />
+            </View>
           </View>
-        </View>
 
-        <PageFooter pageNumber={4} />
-      </Page>
+          <PageFooter pageNumber={4} />
+        </Page>
+      )}
 
       {/* Page 5: Account Summary */}
       <Page size="A4" style={styles.page}>
@@ -951,10 +987,10 @@ export const PDFDocument = () => {
                 Transactions
               </Text>
             </View>
-            {accountSummaryData.map((account, index) => (
+            {accountSummaries.map((account, index) => (
               <View key={index} style={styles.tableRow}>
                 <Text style={[styles.tableCell, { flex: 2 }]}>
-                  {account.name}
+                  {account.account_name}
                 </Text>
                 <Text
                   style={[styles.tableCell, { flex: 1, textAlign: "right" }]}
@@ -964,14 +1000,14 @@ export const PDFDocument = () => {
                 <Text
                   style={[styles.tableCell, { flex: 1, textAlign: "right" }]}
                 >
-                  {account.transactionCount}
+                  {account.total_transactions}
                 </Text>
               </View>
             ))}
           </View>
         </View>
 
-        <PageFooter pageNumber={5} />
+        <PageFooter pageNumber={trends.length > 0 ? 5 : 4} />
       </Page>
 
       {/* Page 6: Transaction Analysis */}
@@ -987,29 +1023,31 @@ export const PDFDocument = () => {
               >
                 Status Distribution
               </Text>
-              <View style={{ alignItems: "center" }}>
-                <SimplePieChart
-                  data={transactionStatusData.map((d) => ({
-                    label: d.status,
-                    value: d.count,
-                    color:
-                      d.status === "completed"
-                        ? "#10b981"
-                        : d.status === "pending"
-                        ? "#f59e0b"
-                        : "#ef4444",
-                  }))}
-                  width={200}
-                  height={200}
-                />
-                <Legend
-                  items={[
-                    { label: "Completed", color: "#10b981" },
-                    { label: "Pending", color: "#f59e0b" },
-                    { label: "Failed", color: "#ef4444" },
-                  ]}
-                />
-              </View>
+              {transactionStatusCounts.length > 0 && (
+                <View style={{ alignItems: "center" }}>
+                  <SimplePieChart
+                    data={transactionStatusCounts.map((d) => ({
+                      label: d.status,
+                      value: d.count,
+                      color:
+                        d.status === "completed"
+                          ? "#10b981"
+                          : d.status === "pending"
+                          ? "#f59e0b"
+                          : "#ef4444",
+                    }))}
+                    width={200}
+                    height={200}
+                  />
+                  <Legend
+                    items={[
+                      { label: "Completed", color: "#10b981" },
+                      { label: "Pending", color: "#f59e0b" },
+                      { label: "Failed", color: "#ef4444" },
+                    ]}
+                  />
+                </View>
+              )}
             </View>
 
             {/* Payment Methods */}
@@ -1019,41 +1057,45 @@ export const PDFDocument = () => {
               >
                 Payment Methods
               </Text>
-              <View style={styles.chartContainer}>
-                <SimpleBarChart
-                  data={paymentMethodData.map((d) => ({
-                    label: d.method,
-                    value: d.count,
-                  }))}
-                  width={250}
-                  height={180}
-                  barColor="#6366f1"
-                />
-              </View>
+              {paymentMethodCounts.length > 0 && (
+                <View style={styles.chartContainer}>
+                  <SimpleBarChart
+                    data={paymentMethodCounts.map((d) => ({
+                      label: d.payment_method,
+                      value: d.count,
+                    }))}
+                    width={250}
+                    height={180}
+                    barColor="#6366f1"
+                  />
+                </View>
+              )}
             </View>
           </View>
         </View>
 
         {/* Spending Categories */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Top Spending Categories</Text>
-          <Text style={styles.sectionDescription}>
-            Expenses broken down by category.
-          </Text>
-          <View style={styles.chartContainer}>
-            <HorizontalBarChart
-              data={expenseByCategoryData.map((d) => ({
-                label: d.category,
-                value: d.amount,
-              }))}
-              width={500}
-              barHeight={18}
-              barColor="#8b5cf6"
-            />
+        {topSpendingCategories.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Top Spending Categories</Text>
+            <Text style={styles.sectionDescription}>
+              Expenses broken down by category.
+            </Text>
+            <View style={styles.chartContainer}>
+              <HorizontalBarChart
+                data={topSpendingCategories.map((d) => ({
+                  label: d.category,
+                  value: d.total_amount,
+                }))}
+                width={500}
+                barHeight={18}
+                barColor="#8b5cf6"
+              />
+            </View>
           </View>
-        </View>
+        )}
 
-        <PageFooter pageNumber={6} />
+        <PageFooter pageNumber={trends.length > 0 ? 6 : 5} />
       </Page>
     </Document>
   );

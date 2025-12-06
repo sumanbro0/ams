@@ -5,10 +5,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { keyMetricsData } from "../data";
 import { formatCurrency } from "@/lib/utils";
+import type { KeyMetricsSchema } from "@/client";
 
-export function KeyMetricsCard() {
+interface KeyMetricsCardProps {
+  data?: KeyMetricsSchema | null;
+}
+
+export function KeyMetricsCard({ data }: KeyMetricsCardProps) {
+  const avgTransactionSize = data?.avg_transaction_size ?? 0;
+  const mostUsedPaymentMethod =
+    data?.most_used_payment_method?.payment_method ?? "N/A";
+  const failedTransactions = data?.failed_transactions ?? 0;
+  const topSpendingCategory = data?.top_spending_category?.category ?? "N/A";
+
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
@@ -19,26 +29,22 @@ export function KeyMetricsCard() {
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">Avg Transaction Size</p>
           <p className="text-2xl font-bold">
-            {formatCurrency(keyMetricsData.avgTransactionSize)}
+            {formatCurrency(avgTransactionSize)}
           </p>
         </div>
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">Most Used Method</p>
-          <p className="text-2xl font-bold">
-            {keyMetricsData.mostUsedPaymentMethod}
-          </p>
+          <p className="text-2xl font-bold">{mostUsedPaymentMethod}</p>
         </div>
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">Failed Tx Rate</p>
+          <p className="text-sm text-muted-foreground">Failed Transactions</p>
           <p className="text-2xl font-bold text-rose-500">
-            {keyMetricsData.failedTransactionPercent}%
+            {failedTransactions}
           </p>
         </div>
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">Top Spending Category</p>
-          <p className="text-2xl font-bold">
-            {keyMetricsData.topSpendingCategory}
-          </p>
+          <p className="text-2xl font-bold">{topSpendingCategory}</p>
         </div>
       </CardContent>
     </Card>

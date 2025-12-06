@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarIcon, Download, Loader2 } from "lucide-react";
+import { CalendarIcon, Download, Loader2, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
 import { DateRange } from "react-day-picker";
 
@@ -13,27 +13,43 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 interface ReportHeaderProps {
   onExport: () => void;
   isExporting?: boolean;
+  onGenerate: (dateRange: { from: string; to: string }) => void;
+  isGenerating?: boolean;
+  initialDateRange?: { from: string; to: string };
 }
 
 export function ReportHeader({
   onExport,
   isExporting = false,
+  onGenerate,
+  isGenerating = false,
+  initialDateRange,
 }: ReportHeaderProps) {
-  const [date, setDate] = React.useState<DateRange | undefined>({
-    from: new Date(2023, 0, 20),
-    to: new Date(2023, 1, 9),
+  const [date, setDate] = React.useState<DateRange | undefined>(() => {
+    if (initialDateRange) {
+      return {
+        from: new Date(initialDateRange.from),
+        to: new Date(initialDateRange.to),
+      };
+    }
+    return {
+      from: new Date(new Date().getFullYear(), 0, 1),
+      to: new Date(),
+    };
   });
+
+  const handleGenerate = () => {
+    if (date?.from && date?.to) {
+      onGenerate({
+        from: format(date.from, "yyyy-MM-dd"),
+        to: format(date.to, "yyyy-MM-dd"),
+      });
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -72,7 +88,7 @@ export function ReportHeader({
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="end">
               <Calendar
-                initialFocus
+                autoFocus
                 mode="range"
                 defaultMonth={date?.from}
                 selected={date}
@@ -82,24 +98,24 @@ export function ReportHeader({
             </PopoverContent>
           </Popover>
         </div>
-        <Select defaultValue="all">
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Select Account" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Accounts</SelectItem>
-            <SelectItem value="operating">Operating Account</SelectItem>
-            <SelectItem value="savings">Savings Account</SelectItem>
-            <SelectItem value="investment">Investment Account</SelectItem>
-          </SelectContent>
-        </Select>
+        <Button
+          onClick={handleGenerate}
+          disabled={isGenerating || !date?.from || !date?.to}
+        >
+          {isGenerating ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="mr-2 h-4 w-4" />
+          )}
+          {isGenerating ? "Generating..." : "Generate"}
+        </Button>
         <Button onClick={onExport} disabled={isExporting}>
           {isExporting ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
             <Download className="mr-2 h-4 w-4" />
           )}
-          {isExporting ? "Generating..." : "Export PDF"}
+          {isExporting ? "Exporting..." : "Export PDF"}
         </Button>
       </div>
     </div>

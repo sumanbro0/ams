@@ -68,7 +68,7 @@ def account_summary(request):
 @router.post("/",operation_id="create_account",response={201: SuccessSchema[IdSchema]})
 def create_account(request,payload: AccountSchema):
     try:
-        account=Account.objects.create(**payload.dict())
+        account=Account.objects.create(**payload.dict(),balance=payload.opening_balance)
         return SuccessSchema(detail="Account created successfully",data=IdSchema(id=account.id))
     except Exception as e:
         return HttpError(status_code=400,detail=str(e))

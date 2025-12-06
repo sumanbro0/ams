@@ -16,12 +16,27 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from "@/components/ui/chart";
-import { transactionStatusData, transactionStatusConfig } from "../data";
+import { transactionStatusConfig } from "../data";
+import type { TransactionStatusCountSchema } from "@/client";
 
-export function TransactionStatusCard() {
+interface TransactionStatusCardProps {
+  data?: TransactionStatusCountSchema[];
+}
+
+export function TransactionStatusCard({ data }: TransactionStatusCardProps) {
+  const statusData = React.useMemo(() => {
+    if (!data || data.length === 0) return [];
+
+    return data.map((item) => ({
+      status: item.status.toLowerCase(),
+      count: item.count,
+      fill: `var(--color-${item.status.toLowerCase()})`,
+    }));
+  }, [data]);
+
   const totalTransactions = React.useMemo(() => {
-    return transactionStatusData.reduce((acc, curr) => acc + curr.count, 0);
-  }, []);
+    return statusData.reduce((acc, curr) => acc + curr.count, 0);
+  }, [statusData]);
 
   return (
     <Card className="h-full flex flex-col">
@@ -31,55 +46,61 @@ export function TransactionStatusCard() {
       </CardHeader>
       <CardContent className="flex-1">
         <div className="h-full min-h-[250px]">
-          <ChartContainer
-            config={transactionStatusConfig}
-            className="mx-auto aspect-square max-h-[250px] h-full"
-          >
-            <PieChart>
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent hideLabel />}
-              />
-              <Pie
-                data={transactionStatusData}
-                dataKey="count"
-                nameKey="status"
-                innerRadius={60}
-                strokeWidth={5}
-              >
-                <Label
-                  content={({ viewBox }) => {
-                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                      return (
-                        <text
-                          x={viewBox.cx}
-                          y={viewBox.cy}
-                          textAnchor="middle"
-                          dominantBaseline="middle"
-                        >
-                          <tspan
+          {statusData.length > 0 ? (
+            <ChartContainer
+              config={transactionStatusConfig}
+              className="mx-auto aspect-square max-h-[250px] h-full"
+            >
+              <PieChart>
+                <ChartTooltip
+                  cursor={false}
+                  content={<ChartTooltipContent hideLabel />}
+                />
+                <Pie
+                  data={statusData}
+                  dataKey="count"
+                  nameKey="status"
+                  innerRadius={60}
+                  strokeWidth={5}
+                >
+                  <Label
+                    content={({ viewBox }) => {
+                      if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                        return (
+                          <text
                             x={viewBox.cx}
                             y={viewBox.cy}
-                            className="fill-foreground text-3xl font-bold"
+                            textAnchor="middle"
+                            dominantBaseline="middle"
                           >
-                            {totalTransactions.toLocaleString()}
-                          </tspan>
-                          <tspan
-                            x={viewBox.cx}
-                            y={(viewBox.cy || 0) + 24}
-                            className="fill-muted-foreground"
-                          >
-                            Transactions
-                          </tspan>
-                        </text>
-                      );
-                    }
-                  }}
-                />
-              </Pie>
-              <ChartLegend content={<ChartLegendContent />} />
-            </PieChart>
-          </ChartContainer>
+                            <tspan
+                              x={viewBox.cx}
+                              y={viewBox.cy}
+                              className="fill-foreground text-3xl font-bold"
+                            >
+                              {totalTransactions.toLocaleString()}
+                            </tspan>
+                            <tspan
+                              x={viewBox.cx}
+                              y={(viewBox.cy || 0) + 24}
+                              className="fill-muted-foreground"
+                            >
+                              Transactions
+                            </tspan>
+                          </text>
+                        );
+                      }
+                    }}
+                  />
+                </Pie>
+                <ChartLegend content={<ChartLegendContent />} />
+              </PieChart>
+            </ChartContainer>
+          ) : (
+            <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+              No status data available
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

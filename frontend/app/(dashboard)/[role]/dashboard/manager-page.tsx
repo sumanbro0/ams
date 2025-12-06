@@ -34,6 +34,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { useEffect, useState } from "react";
 
 const revenueTrend = [
   { month: "Jan", revenue: 45000, target: 50000 },
@@ -71,6 +72,7 @@ export default function ManagerDashboard() {
   const totalExpenses = 125000;
   const netProfit = totalRevenue - totalExpenses;
   const cashFlow = 89000;
+  const [resize, setResize] = useState(false);
 
   return (
     <div className="space-y-4 pt-6 md:p-8 flex-1">
@@ -227,19 +229,16 @@ export default function ManagerDashboard() {
                   color: "var(--chart-2)",
                 },
               }}
-              className="h-[300px] w-full"
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={comparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="period" />
-                  <YAxis />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Legend />
-                  <Bar dataKey="revenue" fill="var(--color-revenue)" />
-                  <Bar dataKey="expenses" fill="var(--color-expenses)" />
-                </BarChart>
-              </ResponsiveContainer>
+              <BarChart data={comparisonData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="period" />
+                <YAxis />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Legend />
+                <Bar dataKey="revenue" fill="var(--color-revenue)" />
+                <Bar dataKey="expenses" fill="var(--color-expenses)" />
+              </BarChart>
             </ChartContainer>
           </CardContent>
         </Card>
@@ -250,7 +249,7 @@ export default function ManagerDashboard() {
             <CardTitle>Top Expense Categories</CardTitle>
             <CardDescription>Current quarter breakdown</CardDescription>
           </CardHeader>
-          <CardContent className="md:w-full">
+          <CardContent>
             <ChartContainer
               config={{
                 salaries: {
@@ -285,8 +284,6 @@ export default function ManagerDashboard() {
                     { name: "software", value: 12000 },
                     { name: "utilities", value: 8000 },
                   ]}
-                  cx="50%"
-                  cy="50%"
                   labelLine={false}
                   label={({ name, percent }) => {
                     const labels = {
@@ -300,7 +297,7 @@ export default function ManagerDashboard() {
                       percent * 100
                     ).toFixed(0)}%`;
                   }}
-                  outerRadius={80}
+                  outerRadius={70}
                   dataKey="value"
                 >
                   <Cell fill="var(--color-salaries)" />

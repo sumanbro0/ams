@@ -14,19 +14,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { revenueByCategoryData, expenseByCategoryData } from "../data";
 import { formatCurrency } from "@/lib/utils";
+import type { IncomeStatement } from "@/client";
 
-export function IncomeStatementCard() {
-  const totalRevenue = revenueByCategoryData.reduce(
-    (acc, curr) => acc + curr.amount,
+interface IncomeStatementCardProps {
+  data?: IncomeStatement | null;
+}
+
+export function IncomeStatementCard({ data }: IncomeStatementCardProps) {
+  const revenueData = data?.revenue ?? [];
+  const expenseData = data?.expense ?? [];
+
+  const totalRevenue = revenueData.reduce(
+    (acc, curr) => acc + curr.total_amount,
     0
   );
-  const totalExpenses = expenseByCategoryData.reduce(
-    (acc, curr) => acc + curr.amount,
+  const totalExpenses = expenseData.reduce(
+    (acc, curr) => acc + curr.total_amount,
     0
   );
-  const netIncome = totalRevenue - totalExpenses;
+  const netIncome = data?.net_income ?? totalRevenue - totalExpenses;
 
   return (
     <Card className="h-full flex flex-col">
@@ -49,14 +56,25 @@ export function IncomeStatementCard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {revenueByCategoryData.map((item) => (
-                    <TableRow key={item.category}>
-                      <TableCell>{item.category}</TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(item.amount)}
+                  {revenueData.length > 0 ? (
+                    revenueData.map((item) => (
+                      <TableRow key={item.category}>
+                        <TableCell>{item.category}</TableCell>
+                        <TableCell className="text-right">
+                          {formatCurrency(item.total_amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={2}
+                        className="text-center text-muted-foreground"
+                      >
+                        No revenue data available
                       </TableCell>
                     </TableRow>
-                  ))}
+                  )}
                   <TableRow className="font-bold">
                     <TableCell>Total Revenue</TableCell>
                     <TableCell className="text-right">
@@ -77,14 +95,25 @@ export function IncomeStatementCard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {expenseByCategoryData.map((item) => (
-                    <TableRow key={item.category}>
-                      <TableCell>{item.category}</TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(item.amount)}
+                  {expenseData.length > 0 ? (
+                    expenseData.map((item) => (
+                      <TableRow key={item.category}>
+                        <TableCell>{item.category}</TableCell>
+                        <TableCell className="text-right">
+                          {formatCurrency(item.total_amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={2}
+                        className="text-center text-muted-foreground"
+                      >
+                        No expense data available
                       </TableCell>
                     </TableRow>
-                  ))}
+                  )}
                   <TableRow className="font-bold">
                     <TableCell>Total Expenses</TableCell>
                     <TableCell className="text-right">

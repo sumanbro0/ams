@@ -14,10 +14,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { accountSummaryData } from "../data";
 import { formatCurrency } from "@/lib/utils";
+import type { AccountTransactionSummarySchema } from "@/client";
 
-export function AccountSummaryCard() {
+interface AccountSummaryCardProps {
+  data?: AccountTransactionSummarySchema[];
+}
+
+export function AccountSummaryCard({ data }: AccountSummaryCardProps) {
+  const accounts = data ?? [];
+  console.log(accounts);
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
@@ -32,22 +38,35 @@ export function AccountSummaryCard() {
             <TableHeader>
               <TableRow>
                 <TableHead>Account Name</TableHead>
-                <TableHead className="text-right">Balance</TableHead>
-                <TableHead className="text-right">Transactions</TableHead>
+                <TableHead className="text-left">Balance</TableHead>
+                <TableHead className="text-left">Transactions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="pr-2">
-              {accountSummaryData.map((account) => (
-                <TableRow key={account.id}>
-                  <TableCell className="font-medium">{account.name}</TableCell>
-                  <TableCell className="text-right">
-                    {formatCurrency(account.balance)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {account.transactionCount}
+              {accounts.length > 0 ? (
+                accounts.map((account) => (
+                  <TableRow key={account.account_id}>
+                    <TableCell className="font-medium">
+                      {account.account_name}
+                    </TableCell>
+                    <TableCell className="text-left">
+                      {formatCurrency(account.balance)}
+                    </TableCell>
+                    <TableCell className="text-left">
+                      {account.total_transactions}
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={4}
+                    className="text-center text-muted-foreground"
+                  >
+                    No account data available
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
         </ScrollArea>

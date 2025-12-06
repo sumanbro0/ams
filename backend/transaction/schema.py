@@ -85,3 +85,109 @@ class TransactionSelectListSchema(Schema):
     id: UUID
     category: str
     description: str
+
+
+
+class CategoryBreakdownSchema(Schema):
+    category: str
+    total_amount: float
+
+    class Config:
+        from_attributes = True
+
+class IncomeStatement(Schema):
+    revenue:list[CategoryBreakdownSchema]
+    expense:list[CategoryBreakdownSchema]
+    net_income: float
+
+    class Config:
+        from_attributes = True
+
+class CashFlowChartData(Schema):
+    date: date
+    balance: float
+
+class CashFlowSummarySchema(Schema):
+    starting_balance: float
+    ending_balance: float
+    total_deposits: float
+    total_withdrawals: float
+    chart_data: list[CashFlowChartData]
+
+
+    class Config:
+        from_attributes = True
+
+
+class AccountTransactionSummarySchema(Schema):
+    account_id: str
+    account_name: str
+    total_transactions: int
+    balance: float
+
+
+    class Config:
+        from_attributes = True
+
+class TransactionStatusCountSchema(Schema):
+    status: TransactionStatus
+    count: int
+
+    class Config:
+        from_attributes = True
+
+class PaymentMethodCountSchema(Schema):
+    payment_method: PaymentMethod
+    count: int
+
+    class Config:
+        from_attributes = True  
+
+
+class KeyMetricsSchema(Schema):
+    avg_transaction_size: float
+    failed_transactions: int
+    most_used_payment_method: PaymentMethodCountSchema
+    top_spending_category: CategoryBreakdownSchema
+
+    class Config:
+        from_attributes = True
+
+class TrendSchema(Schema):
+    month:str
+    deposits: float
+    withdrawals: float
+    
+    class Config:
+        from_attributes = True
+
+class First_row_stats(Schema):
+    total_income: float
+    total_expense: float
+    net_profit: float
+    transactions_count: int
+
+    past_total_income: float
+    past_total_expense: float
+    past_net_profit: float
+    past_transactions_count: int
+
+    class Config:
+        from_attributes = True
+
+class ReportSchema(Schema):
+    first_row_stats: Optional[First_row_stats]= None
+    income_statement: Optional[IncomeStatement]= None
+    cash_flow_summary: Optional[CashFlowSummarySchema]= None
+    account_summaries: list[AccountTransactionSummarySchema] = []
+    transaction_status_counts: list[TransactionStatusCountSchema] = []
+    top_spending_categories: list[CategoryBreakdownSchema] = []
+    payment_method_counts: list[PaymentMethodCountSchema] = []
+    status_breakdown: list[TransactionStatusCountSchema] = []
+    trends: list[TrendSchema] = []
+    key_metrics: Optional[KeyMetricsSchema] = None
+    date_from: date
+    date_to: date
+
+    class Config:
+        from_attributes = True

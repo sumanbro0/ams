@@ -86,7 +86,7 @@ function TransactionsDataSection({
       />
 
       {totalCount > PAGE_SIZE && (
-        <div className="flex flex-col gap-2 rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 rounded-xl p-4 text-sm text-muted-foreground lg:flex-row lg:items-center lg:justify-between">
           <p>
             Page {page} of {totalPages} • Showing {transactions.length} of{" "}
             {totalCount} transactions

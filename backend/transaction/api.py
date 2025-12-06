@@ -1,14 +1,16 @@
+from datetime import date, timedelta
 from typing import Optional
 import uuid
-from django.db.models import Q
+from django.db.models import Q,F,Sum, Count
 from ninja import File, Router,Query, UploadedFile
 from ninja.errors import HttpError
 from ninja.pagination import paginate,PageNumberPagination
-from .models import Transaction,TransactionStatus
-from .schema import TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter,TransactionSelectListSchema
+from .models import Transaction,TransactionStatus, TransactionType
+from account.models import Account
+from .schema import TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter,TransactionSelectListSchema,ReportSchema,AccountTransactionSummarySchema
 from schemas import UuidSchema,SuccessSchema
 from utils.auth import JWTAuth
-
+from .views import get_cash_flow_summary, get_first_row_stats, get_income_statements, get_key_metrics, get_last_6_months_trends
 router = Router(auth=JWTAuth(), tags=["transactions"])
 
 @router.get("/",response=list[TransactionReadSchema],operation_id="get_transactions")
@@ -19,6 +21,88 @@ def transaction(request,filters:Query[TransactionFilter]):
     except Exception as e:
         raise HttpError(400,f"Transaction retrieval failed: {str(e)}")
     
+
+@router.get("/report", response={200: SuccessSchema[ReportSchema | None]}, operation_id="get_report")
+def get_report(request, date_from: date, date_to: date):
+    try:        
+        period_length = (date_to - date_from).days + 1
+        
+        past_date_to = date_from - timedelta(days=1)
+        past_date_from = past_date_to - timedelta(days=period_length - 1)
+
+        transactions = Transaction.objects.all()
+        accounts = Account.objects.all()
+
+
+        # Use 'date' field instead of 'created_at__date'
+        period_transactions = transactions.filter(
+            date__gte=date_from,
+            date__lte=date_to
+        )
+
+        if not period_transactions.exists():
+            return 200, SuccessSchema(detail="No transactions found for the specified period", data=None)
+        
+        period_revenue_transactions = period_transactions.filter(
+            transaction_type=TransactionType.DEPOSIT
+        )
+        period_expense_transactions = period_transactions.filter(
+            transaction_type=TransactionType.WITHDRAW
+        )
+
+        # Use 'date' field in annotation filter
+        acconts = accounts.annotate(
+            total_transactions=Count(
+                'transaction',
+                filter=Q(
+                    transaction__date__gte=date_from,
+                    transaction__date__lte=date_to
+                )
+            )
+        )
+        
+        account_summaries = [AccountTransactionSummarySchema(
+            account_id=str(acc.id),
+            account_name=acc.name,
+            account_type=acc.account_type,
+            opening_balance=acc.opening_balance,
+            balance=acc.balance,
+            total_transactions=acc.total_transactions
+        ) for acc in acconts]
+
+        key_metrics, top_spending_categories = get_key_metrics(period_transactions)
+        
+        res = ReportSchema(
+            account_summaries=account_summaries,
+            date_from=date_from,
+            date_to=date_to,
+            first_row_stats=get_first_row_stats(
+                transactions,
+                period_revenue_transactions,
+                period_expense_transactions,
+                past_date_from,
+                past_date_to
+            ),
+            income_statement=get_income_statements(
+                period_revenue_transactions,
+                period_expense_transactions
+            ),
+            cash_flow_summary=get_cash_flow_summary(
+                transactions,
+                date_from,
+                date_to
+            ),
+            transaction_status_counts=list(period_transactions.values('status').annotate(count=Count('status'))),
+            payment_method_counts=list(period_transactions.values('payment_method').annotate(count=Count('payment_method'))),
+            key_metrics=key_metrics,
+            trends=get_last_6_months_trends(transactions, date_to),
+            top_spending_categories=top_spending_categories,
+            status_breakdown=list(period_transactions.values('status').annotate(count=Count('status'))),
+        )
+        
+        return 200, SuccessSchema(detail="Report generated successfully", data=res)
+    except Exception as e:
+        raise HttpError(400, f"Report generation failed: {str(e)}")
 
 @router.get("/select-list",response=list[TransactionSelectListSchema],operation_id="get_transaction_select_list")
 def transaction_select_list(request,query:Optional[str]=Query(None)):
@@ -68,3 +152,4 @@ def delete_transaction(request,id:uuid.UUID):
         return 200,SuccessSchema(detail="Transaction deleted successfully",data=UuidSchema(id=id))
     except Exception as e:
         raise HttpError(400,f"Transaction deletion failed: {str(e)}")
+
