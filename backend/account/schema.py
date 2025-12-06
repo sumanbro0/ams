@@ -8,6 +8,7 @@ class AccountSchema(Schema):
     number: str
     account_type: AccountTypeChoices
     category: str
+    balance: float
     opening_balance: float
     is_active: bool
 

@@ -5,19 +5,23 @@ from django.db.models import Q,F,Sum, Count
 from ninja import File, Router,Query, UploadedFile
 from ninja.errors import HttpError
 from ninja.pagination import paginate,PageNumberPagination
-from .models import Transaction,TransactionStatus, TransactionType
+from .models import ApprovalInfo, Transaction,TransactionStatus, TransactionType
 from account.models import Account
-from .schema import TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter,TransactionSelectListSchema,ReportSchema,AccountTransactionSummarySchema
+from .schema import ApproveableTransactionReadSchema, TransactionApproveSchema, TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter,TransactionSelectListSchema,ReportSchema,AccountTransactionSummarySchema
 from schemas import UuidSchema,SuccessSchema
 from utils.auth import JWTAuth
 from .views import get_cash_flow_summary, get_first_row_stats, get_income_statements, get_key_metrics, get_last_6_months_trends
+from django.db import transaction as db_transaction
+
+
+
 router = Router(auth=JWTAuth(), tags=["transactions"])
 
 @router.get("/",response=list[TransactionReadSchema],operation_id="get_transactions")
 @paginate(PageNumberPagination)
 def transaction(request,filters:Query[TransactionFilter]):
     try:
-        return filters.filter(Transaction.objects.all().order_by('-updated_at','-created_at'))
+        return filters.filter(Transaction.objects.select_related("account","created_by").all().order_by('-updated_at','-created_at'))
     except Exception as e:
         raise HttpError(400,f"Transaction retrieval failed: {str(e)}")
     
@@ -30,7 +34,7 @@ def get_report(request, date_from: date, date_to: date):
         past_date_to = date_from - timedelta(days=1)
         past_date_from = past_date_to - timedelta(days=period_length - 1)
 
-        transactions = Transaction.objects.all()
+        transactions = Transaction.objects.select_related("account").all()
         accounts = Account.objects.all()
 
 
@@ -103,6 +107,18 @@ def get_report(request, date_from: date, date_to: date):
         return 200, SuccessSchema(detail="Report generated successfully", data=res)
     except Exception as e:
         raise HttpError(400, f"Report generation failed: {str(e)}")
+    
+
+@router.get("/approval/list",response=list[ApproveableTransactionReadSchema],operation_id="get_approveable_transactions")
+@paginate(PageNumberPagination)
+def get_approveable_transactions(request,filters:Query[TransactionFilter]):
+    try:
+        transactions=Transaction.objects.select_related('approval_info','created_by',"account").order_by('-updated_at','-created_at')
+        transactions=filters.filter(transactions)
+
+        return transactions
+    except Exception as e:
+        raise HttpError(400,f"Approveable transactions retrieval failed: {str(e)}")
 
 @router.get("/select-list",response=list[TransactionSelectListSchema],operation_id="get_transaction_select_list")
 def transaction_select_list(request,query:Optional[str]=Query(None)):
@@ -120,9 +136,15 @@ def transaction_select_list(request,query:Optional[str]=Query(None)):
 @router.post("/",response={200:SuccessSchema[UuidSchema]},operation_id="create_transaction")
 def create_transaction(request,data:TransactionWriteSchema,receipt:UploadedFile=File(...)):
     try:
+        account=Account.objects.get(id=data.account)
+        if data.transaction_type==TransactionType.WITHDRAW and account.balance < data.amount:
+            raise ValueError("Insufficient funds in the account for withdrawal")
         
-        trans=Transaction.objects.create(**data.dict(exclude={"account","status"}),receipt=receipt,account_id=data.account,status=TransactionStatus.PENDING)
+        trans=Transaction.objects.create(**data.dict(exclude={"account","status"}),receipt=receipt,account_id=data.account,status=TransactionStatus.PENDING,created_by=request.user)
         return 200,SuccessSchema(detail="Transaction created successfully",data=UuidSchema(id=trans.id))
+    
+    except ValueError as ve:
+        raise HttpError(400,str(ve))
     except Exception as e:
         raise HttpError(400,f"Transaction creation failed: {str(e)}")
 
@@ -141,8 +163,69 @@ def update_transaction(request,id:uuid.UUID,data:TransactionUpdateSchema,receipt
     except Exception as e:
         raise HttpError(400,f"Transaction update failed: {str(e)}")
 
-@router.patch("/{id}",response={200:SuccessSchema}, operation_id="mark_as_approved")
 
+
+@router.post("/{id}/approve", response={200: SuccessSchema[UuidSchema]}, operation_id="approve_transaction")
+def approve_transaction(request, id: uuid.UUID, data: TransactionApproveSchema):
+    try:
+        with db_transaction.atomic():
+            # Lock only transaction and account (not approval_info due to nullable FK)
+            trans = Transaction.objects.select_for_update().select_related('account').get(id=id)
+            
+            # Manually fetch approval_info if exists
+            try:
+                approval_info = ApprovalInfo.objects.select_for_update().get(transaction=trans)
+                prev_approved = approval_info.is_approved
+            except ApprovalInfo.DoesNotExist:
+                approval_info = None
+                prev_approved = None
+
+              # Prevent re-processing
+            if trans.status in [TransactionStatus.COMPLETED, TransactionStatus.FAILED]:
+                raise ValueError("Transaction already processed")
+
+            if (data.is_approved and 
+                trans.transaction_type == TransactionType.WITHDRAW and 
+                trans.account.balance < trans.amount):
+                raise ValueError("Insufficient funds in the account for withdrawal")
+          
+            
+            # Update or create approval info
+            if not approval_info:
+                approval_info = ApprovalInfo.objects.create(
+                    is_approved=data.is_approved,
+                    reviewed_by=request.user,
+                    remarks=data.remarks
+                )
+                trans.approval_info = approval_info
+                trans.save()
+            else:
+                approval_info.is_approved = data.is_approved
+                approval_info.reviewed_by = request.user
+                approval_info.remarks = data.remarks
+                approval_info.save()
+            
+            # Update transaction status
+            trans.status = TransactionStatus.COMPLETED if data.is_approved else TransactionStatus.FAILED
+            trans.save()
+            
+            # Update balance only if approval status changed
+            if prev_approved != data.is_approved:
+                if trans.transaction_type == TransactionType.DEPOSIT:
+                    delta = trans.amount if data.is_approved else -trans.amount
+                elif trans.transaction_type == TransactionType.WITHDRAW:
+                    delta = -trans.amount if data.is_approved else trans.amount
+                
+                Account.objects.filter(id=trans.account.id).update(balance=F('balance') + delta)
+            
+        return 200, SuccessSchema(detail="Transaction approved successfully", data=UuidSchema(id=id))
+    
+    except Transaction.DoesNotExist:
+        raise HttpError(404, "Transaction not found")
+    except ValueError as ve:
+        raise HttpError(400, str(ve))
+    except Exception as e:
+        raise HttpError(400, f"Transaction approval failed: {str(e)}")
 
 @router.delete("/{id}",response={200:SuccessSchema[UuidSchema]},operation_id="delete_transaction")
 def delete_transaction(request,id:uuid.UUID):

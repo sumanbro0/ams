@@ -22,6 +22,16 @@ class PaymentMethod(models.TextChoices):
     IMEPAY='imepay'
     CONNECT_IPS='connect_ips'
     OTHER='other'
+
+class ApprovalInfo(models.Model):
+    id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
+    is_approved=models.BooleanField(default=False)
+    reviewed_by=models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True)
+    reviewed_at=models.DateTimeField(auto_now_add=True)
+    remarks=models.TextField(blank=True,null=True)
+
+    def __str__(self):
+        return f"Approved by {self.reviewed_by.username if self.reviewed_by else 'Unknown'} at {self.approved_at}"
     
 class Transaction(models.Model):
     id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
@@ -35,6 +45,8 @@ class Transaction(models.Model):
     receipt=models.FileField(upload_to='receipts',blank=True,null=True)
     payment_method=models.CharField(max_length=20,choices=PaymentMethod.choices)
     date=models.DateField()
+    approval_info=models.OneToOneField(ApprovalInfo, on_delete=models.SET_NULL, null=True, blank=True)
+    created_by=models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='transactions_created')
     created_at=models.DateTimeField(auto_now_add=True)
     updated_at=models.DateTimeField(auto_now=True)
 

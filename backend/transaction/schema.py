@@ -5,6 +5,7 @@ from datetime import date,datetime
 from typing import Optional
 from django.db.models import Q
 from django.db.models.query import QuerySet
+from security.schema import UserSchema
 # Schemas
 class RelatedAccountRead(Schema):
     id: int
@@ -34,8 +35,13 @@ class TransactionReadSchema(Schema):
         if self.receipt:
             return request.build_absolute_uri(self.receipt.url)
         return None
+    
+class ApproveableTransactionReadSchema(TransactionReadSchema):
+    approval_info: Optional['TransactionApproveInfoReadSchema']= None
+    created_by: Optional[UserSchema]= None
 
-
+    class Config:
+        from_attributes = True
 
 class TransactionWriteSchema(Schema):
     amount: float
@@ -44,7 +50,6 @@ class TransactionWriteSchema(Schema):
     description: str
     account: str
     voucher_number: str
-    status: TransactionStatus
     payment_method: PaymentMethod
     date: date
 
@@ -69,7 +74,7 @@ class TransactionFilter(FilterSchema):
 
     def filter(self,queryset:QuerySet[Transaction]):
         if self.query:
-            queryset = queryset.filter(Q(name__icontains=self.query) | Q(description__icontains=self.query) | Q(category__icontains=self.query))
+            queryset = queryset.filter(Q(account__name__icontains=self.query) | Q(description__icontains=self.query) | Q(category__icontains=self.query) | Q(voucher_number__icontains=self.query))
         if self.transaction_type:
             queryset = queryset.filter(transaction_type=self.transaction_type)
         if self.method:
@@ -87,6 +92,20 @@ class TransactionSelectListSchema(Schema):
     description: str
 
 
+class TransactionApproveInfoReadSchema(Schema):
+    id: UUID
+    is_approved: bool
+    reviewed_by: Optional[UserSchema]= None
+    reviewed_at: datetime
+    remarks: Optional[str]= None
+
+    class Config:
+        from_attributes = True
+
+
+class TransactionApproveSchema(Schema):
+    is_approved: bool
+    remarks: Optional[str]= None
 
 class CategoryBreakdownSchema(Schema):
     category: str

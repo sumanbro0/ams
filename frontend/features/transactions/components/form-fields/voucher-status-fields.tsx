@@ -53,33 +53,6 @@ export function VoucherStatusFields({
           </Field>
         )}
       />
-
-      <Controller
-        name="status"
-        control={control}
-        render={({ field }) => (
-          <Field>
-            <FieldLabel htmlFor="status">Status</FieldLabel>
-            <FieldContent>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="status" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.status && (
-                <FieldError errors={[{ message: errors.status.message }]} />
-              )}
-            </FieldContent>
-          </Field>
-        )}
-      />
     </FieldGroup>
   );
 }

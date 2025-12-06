@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateAccountData, CreateAccountResponses, CreateBillData, CreateBillResponses, CreateInvoiceData, CreateInvoiceResponses, CreateTransactionData, CreateTransactionResponses, DeleteAccountData, DeleteAccountResponses, DeleteBillData, DeleteBillResponses, DeleteInvoiceData, DeleteInvoiceResponses, DeleteTransactionData, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryResponses, GetBillsData, GetBillsResponses, GetBillSummaryData, GetBillSummaryResponses, GetInvoiceData, GetInvoiceResponses, GetMeData, GetMeErrors, GetMeResponses, GetReportData, GetReportResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionSelectListData, GetTransactionSelectListResponses, GetTransactionsResponses, ListInvoicesData, ListInvoicesResponses, LoginData, LoginErrors, LoginResponses, MarkAsApprovedData, MarkAsApprovedResponses, MarkBillAsPaidData, MarkBillAsPaidResponses, MarkBillAsUnpaidData, MarkBillAsUnpaidResponses, MarkInvoiceAsPaidData, MarkInvoiceAsPaidResponses, MarkInvoiceAsUnpaidData, MarkInvoiceAsUnpaidResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, SendPaymentReminderData, SendPaymentReminderResponses, UpdateAccountData, UpdateAccountResponses, UpdateBillData, UpdateBillResponses, UpdateInvoiceData, UpdateInvoiceResponses, UpdateInvoiceStatusData, UpdateInvoiceStatusResponses, UpdateTransactionData, UpdateTransactionResponses } from './types.gen';
+import type { ApproveTransactionData, ApproveTransactionResponses, CreateAccountData, CreateAccountResponses, CreateBillData, CreateBillResponses, CreateInvoiceData, CreateInvoiceResponses, CreateTransactionData, CreateTransactionResponses, DeleteAccountData, DeleteAccountResponses, DeleteBillData, DeleteBillResponses, DeleteInvoiceData, DeleteInvoiceResponses, DeleteTransactionData, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryResponses, GetApproveableTransactionsData, GetApproveableTransactionsResponses, GetBillsData, GetBillsResponses, GetBillSummaryData, GetBillSummaryResponses, GetInvoiceData, GetInvoiceResponses, GetMeData, GetMeErrors, GetMeResponses, GetReportData, GetReportResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionSelectListData, GetTransactionSelectListResponses, GetTransactionsResponses, ListInvoicesData, ListInvoicesResponses, LoginData, LoginErrors, LoginResponses, MarkBillAsPaidData, MarkBillAsPaidResponses, MarkBillAsUnpaidData, MarkBillAsUnpaidResponses, MarkInvoiceAsPaidData, MarkInvoiceAsPaidResponses, MarkInvoiceAsUnpaidData, MarkInvoiceAsUnpaidResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, SendPaymentReminderData, SendPaymentReminderResponses, UpdateAccountData, UpdateAccountResponses, UpdateBillData, UpdateBillResponses, UpdateInvoiceData, UpdateInvoiceResponses, UpdateInvoiceStatusData, UpdateInvoiceStatusResponses, UpdateTransactionData, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -253,6 +253,23 @@ export const getReport = <ThrowOnError extends boolean = false>(options: Options
 };
 
 /**
+ * Get Approveable Transactions
+ */
+export const getApproveableTransactions = <ThrowOnError extends boolean = false>(options?: Options<GetApproveableTransactionsData, ThrowOnError>) => {
+    return (options?.client ?? client).get<GetApproveableTransactionsResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/transaction/approval/list',
+        ...options
+    });
+};
+
+/**
  * Transaction Select List
  */
 export const getTransactionSelectList = <ThrowOnError extends boolean = false>(options?: Options<GetTransactionSelectListData, ThrowOnError>) => {
@@ -287,23 +304,6 @@ export const deleteTransaction = <ThrowOnError extends boolean = false>(options:
 };
 
 /**
- * Delete Transaction
- */
-export const markAsApproved = <ThrowOnError extends boolean = false>(options: Options<MarkAsApprovedData, ThrowOnError>) => {
-    return (options.client ?? client).patch<MarkAsApprovedResponses, unknown, ThrowOnError>({
-        responseType: 'json',
-        security: [
-            {
-                scheme: 'bearer',
-                type: 'http'
-            }
-        ],
-        url: '/api/transaction/{id}',
-        ...options
-    });
-};
-
-/**
  * Update Transaction
  */
 export const updateTransaction = <ThrowOnError extends boolean = false>(options: Options<UpdateTransactionData, ThrowOnError>) => {
@@ -320,6 +320,27 @@ export const updateTransaction = <ThrowOnError extends boolean = false>(options:
         ...options,
         headers: {
             'Content-Type': null,
+            ...options.headers
+        }
+    });
+};
+
+/**
+ * Approve Transaction
+ */
+export const approveTransaction = <ThrowOnError extends boolean = false>(options: Options<ApproveTransactionData, ThrowOnError>) => {
+    return (options.client ?? client).post<ApproveTransactionResponses, unknown, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/transaction/{id}/approve',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
             ...options.headers
         }
     });

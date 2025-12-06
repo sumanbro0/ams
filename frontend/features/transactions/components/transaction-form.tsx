@@ -38,7 +38,6 @@ export function TransactionForm({
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
-  console.log(editingTransaction);
   const defaultValues = useMemo(
     () => ({
       transaction_type: editingTransaction?.transaction_type ?? "deposit",
@@ -49,7 +48,6 @@ export function TransactionForm({
       category: editingTransaction?.category ?? "",
       description: editingTransaction?.description ?? "",
       voucher_number: editingTransaction?.voucher_number ?? "",
-      status: editingTransaction?.status ?? "pending",
     }),
     [editingTransaction]
   ) as TransactionFormValues;
@@ -85,7 +83,6 @@ export function TransactionForm({
             description: data.description,
             account: data.account,
             voucher_number: data.voucher_number,
-            status: data.status,
             payment_method: data.payment_method,
             date: format(data.date, "yyyy-MM-dd"),
           },
@@ -116,7 +113,6 @@ export function TransactionForm({
             description: data.description,
             account: data.account,
             voucher_number: data.voucher_number,
-            status: data.status,
             payment_method: data.payment_method,
             date: format(data.date, "yyyy-MM-dd"),
           },
@@ -141,7 +137,9 @@ export function TransactionForm({
 
   return (
     <form
-      onSubmit={handleSubmit(onFormSubmit)}
+      onSubmit={handleSubmit(onFormSubmit, (error) => {
+        console.log(error);
+      })}
       className="flex h-full w-full flex-col"
     >
       <DialogHeader className="px-6 pt-6">

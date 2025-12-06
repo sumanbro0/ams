@@ -458,7 +458,6 @@ export type TransactionWriteSchema = {
      * Voucher Number
      */
     voucher_number: string;
-    status: TransactionStatus;
     payment_method: PaymentMethod;
     /**
      * Date
@@ -708,6 +707,91 @@ export type TrendSchema = {
 };
 
 /**
+ * ApproveableTransactionReadSchema
+ */
+export type ApproveableTransactionReadSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Amount
+     */
+    amount: number;
+    transaction_type: TransactionType;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Description
+     */
+    description: string;
+    account: RelatedAccountRead;
+    /**
+     * Voucher Number
+     */
+    voucher_number: string;
+    status: TransactionStatus;
+    /**
+     * Receipt
+     */
+    receipt?: string | null;
+    payment_method: PaymentMethod;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    approval_info?: TransactionApproveInfoReadSchema | null;
+    created_by?: UserSchema | null;
+};
+
+/**
+ * PagedApproveableTransactionReadSchema
+ */
+export type PagedApproveableTransactionReadSchema = {
+    /**
+     * Items
+     */
+    items: Array<ApproveableTransactionReadSchema>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * TransactionApproveInfoReadSchema
+ */
+export type TransactionApproveInfoReadSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Approved
+     */
+    is_approved: boolean;
+    reviewed_by?: UserSchema | null;
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string;
+    /**
+     * Remarks
+     */
+    remarks?: string | null;
+};
+
+/**
  * TransactionSelectListSchema
  */
 export type TransactionSelectListSchema = {
@@ -759,17 +843,17 @@ export type TransactionUpdateSchema = {
 };
 
 /**
- * SuccessSchema
+ * TransactionApproveSchema
  */
-export type SuccessSchema = {
+export type TransactionApproveSchema = {
     /**
-     * Detail
+     * Is Approved
      */
-    detail: string;
+    is_approved: boolean;
     /**
-     * Data
+     * Remarks
      */
-    data: unknown;
+    remarks?: string | null;
 };
 
 /**
@@ -813,6 +897,10 @@ export type AccountReadSchema = {
      * Category
      */
     category: string;
+    /**
+     * Balance
+     */
+    balance: number;
     /**
      * Opening Balance
      */
@@ -866,6 +954,10 @@ export type AccountSchema = {
      * Category
      */
     category: string;
+    /**
+     * Balance
+     */
+    balance: number;
     /**
      * Opening Balance
      */
@@ -1483,6 +1575,45 @@ export type GetReportResponses = {
 
 export type GetReportResponse = GetReportResponses[keyof GetReportResponses];
 
+export type GetApproveableTransactionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Query
+         */
+        query?: string | null;
+        transaction_type?: TransactionType | null;
+        method?: PaymentMethod | null;
+        /**
+         * Date From
+         */
+        date_from?: string | null;
+        /**
+         * Date To
+         */
+        date_to?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number | null;
+    };
+    url: '/api/transaction/approval/list';
+};
+
+export type GetApproveableTransactionsResponses = {
+    /**
+     * OK
+     */
+    200: PagedApproveableTransactionReadSchema;
+};
+
+export type GetApproveableTransactionsResponse = GetApproveableTransactionsResponses[keyof GetApproveableTransactionsResponses];
+
 export type GetTransactionSelectListData = {
     body?: never;
     path?: never;
@@ -1527,27 +1658,6 @@ export type DeleteTransactionResponses = {
 
 export type DeleteTransactionResponse = DeleteTransactionResponses[keyof DeleteTransactionResponses];
 
-export type MarkAsApprovedData = {
-    body?: never;
-    path: {
-        /**
-         * Id
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/transaction/{id}';
-};
-
-export type MarkAsApprovedResponses = {
-    /**
-     * OK
-     */
-    200: SuccessSchema;
-};
-
-export type MarkAsApprovedResponse = MarkAsApprovedResponses[keyof MarkAsApprovedResponses];
-
 export type UpdateTransactionData = {
     /**
      * MultiPartBodyParams
@@ -1577,6 +1687,27 @@ export type UpdateTransactionResponses = {
 };
 
 export type UpdateTransactionResponse = UpdateTransactionResponses[keyof UpdateTransactionResponses];
+
+export type ApproveTransactionData = {
+    body: TransactionApproveSchema;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/transaction/{id}/approve';
+};
+
+export type ApproveTransactionResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaUuidSchema;
+};
+
+export type ApproveTransactionResponse = ApproveTransactionResponses[keyof ApproveTransactionResponses];
 
 export type GetAccountData = {
     body?: never;

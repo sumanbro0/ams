@@ -35,19 +35,19 @@ def account_summary(request):
     try:
         summary = Account.objects.aggregate(
             total_assets=models.Sum(
-                'opening_balance',
+                'balance',
                 filter=models.Q(account_type=AccountTypeChoices.ASSET)
             ),
             total_liabilities=models.Sum(
-                'opening_balance',
+                'balance',
                 filter=models.Q(account_type=AccountTypeChoices.LIABILITY)
             ),
             total_income=models.Sum(
-                'opening_balance',
+                'balance',
                 filter=models.Q(account_type=AccountTypeChoices.INCOME)
             ),
             total_expenses=models.Sum(
-                'opening_balance',
+                'balance',
                 filter=models.Q(account_type=AccountTypeChoices.EXPENSE)
             ),
         )
@@ -78,6 +78,7 @@ def create_account(request,payload: AccountSchema):
 def update_account(request,id:int,payload: AccountUpdateSchema):
     try:
         payload=payload.dict(exclude_unset=True)
+        payload.pop("balance",None)  # Prevent balance update here
         Account.objects.filter(id=id).update(**payload)
         return SuccessSchema(detail="Account updated successfully",data=IdSchema(id=id))
     except Exception as e:

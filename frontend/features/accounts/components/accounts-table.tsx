@@ -90,7 +90,8 @@ export function AccountsTable({ accounts, onEdit }: AccountsTableProps) {
               <TableHead className="w-[140px] pr-4">Account Name</TableHead>
               <TableHead className="w-[110px]">Type</TableHead>
               <TableHead className="w-[140px]">Category</TableHead>
-              <TableHead className="w-[140px] pr-4">Balance</TableHead>
+              <TableHead className="w-[140px] pr-4">Opening Balance</TableHead>
+              <TableHead className="w-[140px] pr-4">Current Balance</TableHead>
               <TableHead className="w-[140px] pl-4">Status</TableHead>
               <TableHead className="w-[60px] pr-4" />
             </TableRow>
@@ -147,6 +148,17 @@ export function AccountsTable({ accounts, onEdit }: AccountsTableProps) {
                       }
                     >
                       {formatCurrency(account.opening_balance)}
+                    </span>
+                  </TableCell>
+                  <TableCell className="py-4 pr-4 font-mono">
+                    <span
+                      className={
+                        account.balance >= 0
+                          ? "text-foreground"
+                          : "text-destructive"
+                      }
+                    >
+                      {formatCurrency(account.balance)}
                     </span>
                   </TableCell>
                   <TableCell className="py-4 pl-4">

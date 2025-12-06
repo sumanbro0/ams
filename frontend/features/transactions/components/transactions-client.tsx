@@ -116,8 +116,14 @@ function TransactionsDataSection({
 }
 
 export function TransactionsClient() {
-  const [filters, setFilters] =
+  // Applied filters (used for API queries)
+  const [appliedFilters, setAppliedFilters] =
     useState<TransactionsFiltersState>(createDefaultFilters);
+
+  // Local filters (used for form state before applying)
+  const [localFilters, setLocalFilters] =
+    useState<TransactionsFiltersState>(createDefaultFilters);
+
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -132,16 +138,21 @@ export function TransactionsClient() {
   const { data: accounts } = useAccountSelectQuery();
   const deleteMutation = useDeleteTransaction();
 
-  const handleFiltersChange = useCallback(
+  const handleLocalFiltersChange = useCallback(
     (patch: Partial<TransactionsFiltersState>) => {
-      setFilters((prev) => ({ ...prev, ...patch }));
-      setPage(1);
+      setLocalFilters((prev) => ({ ...prev, ...patch }));
     },
     []
   );
 
+  const handleApplyFilters = useCallback(() => {
+    setAppliedFilters(localFilters);
+    setPage(1);
+  }, [localFilters]);
+
   const handleResetFilters = useCallback(() => {
-    setFilters(createDefaultFilters());
+    setLocalFilters(createDefaultFilters());
+    setAppliedFilters(createDefaultFilters());
     setPage(1);
   }, []);
 
@@ -210,14 +221,15 @@ export function TransactionsClient() {
 
       <div className="space-y-6 rounded-xl border bg-card p-6 shadow-sm">
         <TransactionsFilters
-          filters={filters}
-          onFiltersChange={handleFiltersChange}
+          filters={localFilters}
+          onLocalFiltersChange={handleLocalFiltersChange}
+          onApplyFilters={handleApplyFilters}
           onResetFilters={handleResetFilters}
         />
 
         <Suspense fallback={<TransactionsTableSkeleton />}>
           <TransactionsDataSection
-            filters={filters}
+            filters={appliedFilters}
             page={page}
             onPageChange={setPage}
             onEdit={handleEditTransaction}

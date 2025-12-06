@@ -92,7 +92,6 @@ export const useCreateTransaction = () => {
             description: data.description,
             account: data.account,
             voucher_number: data.voucher_number,
-            status: data.status,
             payment_method: data.payment_method,
             date: data.date,
           },

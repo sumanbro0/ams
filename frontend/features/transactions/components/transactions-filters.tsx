@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { format } from "date-fns";
-import { CalendarIcon, Search, X } from "lucide-react";
+import { CalendarIcon, Search, X, Filter } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import type { PaymentMethod, TransactionType } from "@/client";
 import { Button } from "@/components/ui/button";
@@ -47,13 +47,15 @@ const METHOD_OPTIONS: { value: "all" | PaymentMethod; label: string }[] = [
 
 type TransactionsFiltersProps = {
   filters: TransactionsFiltersState;
-  onFiltersChange: (patch: Partial<TransactionsFiltersState>) => void;
+  onLocalFiltersChange: (patch: Partial<TransactionsFiltersState>) => void;
+  onApplyFilters: () => void;
   onResetFilters: () => void;
 };
 
 export function TransactionsFilters({
   filters,
-  onFiltersChange,
+  onLocalFiltersChange,
+  onApplyFilters,
   onResetFilters,
 }: TransactionsFiltersProps) {
   const hasDateSelection = Boolean(
@@ -90,7 +92,7 @@ export function TransactionsFilters({
             placeholder="Search by description, category, or voucher"
             value={filters.search}
             onChange={(event) =>
-              onFiltersChange({ search: event.target.value })
+              onLocalFiltersChange({ search: event.target.value })
             }
             className="pl-10"
           />
@@ -98,7 +100,7 @@ export function TransactionsFilters({
         <Select
           value={filters.type}
           onValueChange={(value: "all" | TransactionType) =>
-            onFiltersChange({ type: value })
+            onLocalFiltersChange({ type: value })
           }
         >
           <SelectTrigger className="w-full sm:w-[180px]">
@@ -115,7 +117,7 @@ export function TransactionsFilters({
         <Select
           value={filters.method}
           onValueChange={(value: "all" | PaymentMethod) =>
-            onFiltersChange({ method: value })
+            onLocalFiltersChange({ method: value })
           }
         >
           <SelectTrigger className="w-full sm:w-[200px]">
@@ -151,7 +153,7 @@ export function TransactionsFilters({
               numberOfMonths={2}
               selected={filters.dateRange}
               onSelect={(range) =>
-                onFiltersChange({
+                onLocalFiltersChange({
                   dateRange: range ?? { from: undefined, to: undefined },
                 })
               }
@@ -164,7 +166,7 @@ export function TransactionsFilters({
                   size="sm"
                   className="w-full"
                   onClick={() =>
-                    onFiltersChange({
+                    onLocalFiltersChange({
                       dateRange: { from: undefined, to: undefined },
                     })
                   }
@@ -175,6 +177,10 @@ export function TransactionsFilters({
             )}
           </PopoverContent>
         </Popover>
+        <Button onClick={onApplyFilters}>
+          <Filter className="mr-2 h-4 w-4" />
+          Apply Filters
+        </Button>
         <Button
           variant="outline"
           onClick={onResetFilters}

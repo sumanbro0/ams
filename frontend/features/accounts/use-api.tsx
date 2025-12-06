@@ -115,7 +115,7 @@ export const useCreateAccountMutation = () => {
 export const useUpdateAccountMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (account: AccountSchema) => {
+    mutationFn: async (account: Omit<AccountSchema, "balance">) => {
       const response = await updateAccount({
         path: {
           id: account.id,
