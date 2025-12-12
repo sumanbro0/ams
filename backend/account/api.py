@@ -6,6 +6,11 @@ from .schema import AccountSchema,AccountReadSchema,AccountUpdateSchema, Account
 from .models import Account,AccountTypeChoices
 from utils.auth import JWTAuth
 from django.db import models
+from monitor.utils import (
+    log_account_activity,
+    create_failed_operation_alert
+)
+from monitor.models import ActionChoices
 
 
 router = Router(auth=JWTAuth(), tags=["bank_accounts"])
@@ -69,26 +74,86 @@ def account_summary(request):
 def create_account(request,payload: AccountSchema):
     try:
         account=Account.objects.create(**payload.dict(),balance=payload.opening_balance)
+        
+        # Log activity
+        log_account_activity(
+            user=request.user,
+            action=ActionChoices.CREATE,
+            account_id=account.id,
+            account_name=account.name,
+            account_type=account.account_type
+        )
+        
         return SuccessSchema(detail="Account created successfully",data=IdSchema(id=account.id))
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Create Account",
+            error_message=str(e),
+            user=request.user
+        )
         return HttpError(status_code=400,detail=str(e))
 
 
 @router.put("/{id}",operation_id="update_account",response={204: SuccessSchema[IdSchema]})
 def update_account(request,id:int,payload: AccountUpdateSchema):
     try:
-        payload=payload.dict(exclude_unset=True)
-        payload.pop("balance",None)  # Prevent balance update here
-        Account.objects.filter(id=id).update(**payload)
+        account = Account.objects.get(id=id)
+        payload_dict=payload.dict(exclude_unset=True)
+        payload_dict.pop("balance",None)  # Prevent balance update here
+        Account.objects.filter(id=id).update(**payload_dict)
+        
+        # Refresh account to get updated values
+        account.refresh_from_db()
+        
+        # Log activity
+        log_account_activity(
+            user=request.user,
+            action=ActionChoices.UPDATE,
+            account_id=id,
+            account_name=account.name,
+            account_type=account.account_type,
+            additional_info="Account details updated"
+        )
+        
         return SuccessSchema(detail="Account updated successfully",data=IdSchema(id=id))
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Update Account",
+            error_message=str(e),
+            entity="Account",
+            entity_id=str(id),
+            user=request.user
+        )
         return HttpError(status_code=400,detail=str(e))
 
 @router.delete("/{id}",operation_id="delete_account",response={204: SuccessSchema[IdSchema]})
 def delete_account(request,id:int):
     try:
-        Account.objects.get(id=id).delete()
+        account = Account.objects.get(id=id)
+        
+        # Store info before deletion for logging
+        account_name = account.name
+        account_type = account.account_type
+        
+        account.delete()
+        
+        # Log activity
+        log_account_activity(
+            user=request.user,
+            action=ActionChoices.DELETE,
+            account_id=id,
+            account_name=account_name,
+            account_type=account_type
+        )
+        
         return SuccessSchema(detail="Account deleted successfully",data=IdSchema(id=id))
 
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Delete Account",
+            error_message=str(e),
+            entity="Account",
+            entity_id=str(id),
+            user=request.user
+        )
         return HttpError(status_code=400,detail=str(e))

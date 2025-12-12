@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'transaction',
     'account',
     'rest_framework_simplejwt',
+    'monitor',
 ]
 
 MIDDLEWARE = [
@@ -114,6 +115,7 @@ DATABASES = {
         },
     }
 }
+
 
 
 # Password validation

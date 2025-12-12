@@ -10,6 +10,11 @@ from .models import Invoice,InvoiceStatus,PaymentDetails
 from .schema import InvoiceCreateSchema, InvoiceUpdateSchema, InvoiceOutSchema
 from django.db import IntegrityError
 from psycopg2.errors import UniqueViolation
+from monitor.utils import (
+    log_invoice_activity,
+    create_failed_operation_alert
+)
+from monitor.models import ActionChoices
 
 router = Router(tags=["invoices"],auth=JWTAuth())
 
@@ -49,13 +54,39 @@ def create_invoice(request, payload: InvoiceCreateSchema):
             total_amount=total,
             note=payload.note
         )
+        
+        # Log activity
+        log_invoice_activity(
+            user=request.user,
+            action=ActionChoices.CREATE,
+            invoice_id=invoice.id,
+            amount=float(total),
+            customer_name=payload.customer_name,
+            invoice_number=payload.invoice_number
+        )
+        
         return invoice
     except IntegrityError as e:
         orig = getattr(e, "orig", getattr(e, "__cause__", None))
         if isinstance(orig, UniqueViolation) or (orig and "duplicate" in str(orig).lower()):
+            create_failed_operation_alert(
+                operation="Create Invoice",
+                error_message=f"Invoice with number '{payload.invoice_number}' already exists.",
+                user=request.user
+            )
             raise HttpError(400, f"Invoice with number '{payload.invoice_number}' already exists.")
+        create_failed_operation_alert(
+            operation="Create Invoice",
+            error_message=str(e),
+            user=request.user
+        )
         raise HttpError(400, f"Invoice creation failed: {str(e)}")
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Create Invoice",
+            error_message=str(e),
+            user=request.user
+        )
         raise HttpError(400, f"Invoice creation failed: {str(e)}")
 
 @router.get("/", response=List[InvoiceOutSchema],operation_id="list_invoices")
@@ -101,13 +132,46 @@ def update_invoice(request, invoice_id: int, payload: InvoiceUpdateSchema):
             setattr(invoice, field, value)
         
         invoice.save()
+        
+        # Log activity
+        log_invoice_activity(
+            user=request.user,
+            action=ActionChoices.UPDATE,
+            invoice_id=invoice_id,
+            amount=float(invoice.total_amount),
+            customer_name=invoice.customer_name,
+            invoice_number=invoice.invoice_number,
+            additional_info="Invoice details updated"
+        )
+        
         return invoice
     except IntegrityError as e:
         orig = getattr(e, "orig", getattr(e, "__cause__", None))
         if isinstance(orig, UniqueViolation) or (orig and "duplicate" in str(orig).lower()):
+            create_failed_operation_alert(
+                operation="Update Invoice",
+                error_message=f"Invoice with number '{payload.invoice_number}' already exists.",
+                entity="Invoice",
+                entity_id=str(invoice_id),
+                user=request.user
+            )
             raise HttpError(400, f"Invoice with number '{payload.invoice_number}' already exists.")
+        create_failed_operation_alert(
+            operation="Update Invoice",
+            error_message=str(e),
+            entity="Invoice",
+            entity_id=str(invoice_id),
+            user=request.user
+        )
         raise HttpError(400, f"Invoice update failed: {str(e)}")
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Update Invoice",
+            error_message=str(e),
+            entity="Invoice",
+            entity_id=str(invoice_id),
+            user=request.user
+        )
         raise HttpError(400, f"Invoice update failed: {str(e)}")
     
 @router.post("/{invoice_id}/mark-paid", response=InvoiceOutSchema,operation_id="mark_invoice_as_paid")
@@ -121,8 +185,27 @@ def mark_invoice_as_paid(request, invoice_id: int, payload: PaymentDetailsInputS
         invoice.status = InvoiceStatus.PAID
         invoice.payment_details = payment_details
         invoice.save()
+        
+        # Log activity
+        log_invoice_activity(
+            user=request.user,
+            action=ActionChoices.UPDATE,
+            invoice_id=invoice_id,
+            amount=float(invoice.total_amount),
+            customer_name=invoice.customer_name,
+            invoice_number=invoice.invoice_number,
+            additional_info="Invoice marked as paid"
+        )
+        
         return invoice
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Mark Invoice Paid",
+            error_message=str(e),
+            entity="Invoice",
+            entity_id=str(invoice_id),
+            user=request.user
+        )
         raise HttpError(400, f"Marking invoice as paid failed: {str(e)}")
     
 @router.patch("/{invoice_id}/mark-unpaid", response=InvoiceOutSchema,operation_id="mark_invoice_as_unpaid")
@@ -132,8 +215,27 @@ def mark_invoice_as_unpaid(request, invoice_id: int):
         invoice.status = InvoiceStatus.UNPAID
         invoice.payment_details = None
         invoice.save()
+        
+        # Log activity
+        log_invoice_activity(
+            user=request.user,
+            action=ActionChoices.UPDATE,
+            invoice_id=invoice_id,
+            amount=float(invoice.total_amount),
+            customer_name=invoice.customer_name,
+            invoice_number=invoice.invoice_number,
+            additional_info="Invoice marked as unpaid"
+        )
+        
         return invoice
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Mark Invoice Unpaid",
+            error_message=str(e),
+            entity="Invoice",
+            entity_id=str(invoice_id),
+            user=request.user
+        )
         raise HttpError(400, f"Marking invoice as unpaid failed: {str(e)}")
     
 @router.post("/{invoice_id}/send-reminder", response=InvoiceOutSchema,operation_id="send_payment_reminder")
@@ -151,9 +253,36 @@ def send_payment_reminder(request, invoice_id: int, payload: InvoiceReminderInfo
 
 @router.delete("/{invoice_id}",operation_id="delete_invoice")
 def delete_invoice(request, invoice_id: int):
-    invoice = get_object_or_404(Invoice, id=invoice_id)
-    invoice.delete()
-    return {"success": True}
+    try:
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        
+        # Store info before deletion for logging
+        amount = float(invoice.total_amount)
+        customer_name = invoice.customer_name
+        invoice_number = invoice.invoice_number
+        
+        invoice.delete()
+        
+        # Log activity
+        log_invoice_activity(
+            user=request.user,
+            action=ActionChoices.DELETE,
+            invoice_id=invoice_id,
+            amount=amount,
+            customer_name=customer_name,
+            invoice_number=invoice_number
+        )
+        
+        return {"success": True}
+    except Exception as e:
+        create_failed_operation_alert(
+            operation="Delete Invoice",
+            error_message=str(e),
+            entity="Invoice",
+            entity_id=str(invoice_id),
+            user=request.user
+        )
+        raise HttpError(400, f"Invoice deletion failed: {str(e)}")
 
 @router.patch("/{invoice_id}/status", response=InvoiceOutSchema,operation_id="update_invoice_status")
 def update_status(request, invoice_id: int, status: InvoiceStatus):

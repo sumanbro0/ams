@@ -10,8 +10,16 @@ from account.models import Account
 from .schema import ApproveableTransactionReadSchema, TransactionApproveSchema, TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter,TransactionSelectListSchema,ReportSchema,AccountTransactionSummarySchema
 from schemas import UuidSchema,SuccessSchema
 from utils.auth import JWTAuth
+from utils.format import format_currency
 from .views import get_cash_flow_summary, get_first_row_stats, get_income_statements, get_key_metrics, get_last_6_months_trends
 from django.db import transaction as db_transaction
+from monitor.utils import (
+    log_transaction_activity,
+    create_large_transaction_alert,
+    create_failed_operation_alert,
+    ActionChoices
+)
+from monitor.models import ActionChoices
 
 
 
@@ -141,26 +149,77 @@ def create_transaction(request,data:TransactionWriteSchema,receipt:UploadedFile=
             raise ValueError("Insufficient funds in the account for withdrawal")
         
         trans=Transaction.objects.create(**data.dict(exclude={"account","status"}),receipt=receipt,account_id=data.account,status=TransactionStatus.PENDING,created_by=request.user)
+        
+        # Log activity
+        log_transaction_activity(
+            user=request.user,
+            action=ActionChoices.CREATE,
+            transaction_id=str(trans.id),
+            amount=float(data.amount),
+            transaction_type=data.transaction_type,
+            account_name=account.name
+        )
+        
+        # Create alert for large transactions (>20k NPR)
+        create_large_transaction_alert(
+            transaction_id=str(trans.id),
+            amount=float(data.amount),
+            transaction_type=data.transaction_type,
+            account_name=account.name
+        )
+        
         return 200,SuccessSchema(detail="Transaction created successfully",data=UuidSchema(id=trans.id))
     
     except ValueError as ve:
+        # Log failed operation
+        create_failed_operation_alert(
+            operation="Create Transaction",
+            error_message=str(ve),
+            user=request.user
+        )
         raise HttpError(400,str(ve))
     except Exception as e:
+        # Log failed operation
+        create_failed_operation_alert(
+            operation="Create Transaction",
+            error_message=str(e),
+            user=request.user
+        )
         raise HttpError(400,f"Transaction creation failed: {str(e)}")
 
 
 @router.put("/{id}",response={200:SuccessSchema[UuidSchema]},operation_id="update_transaction")
 def update_transaction(request,id:uuid.UUID,data:TransactionUpdateSchema,receipt:Optional[UploadedFile]=File(None)):
     try:
-        transaction=Transaction.objects.get(id=id)
+        transaction=Transaction.objects.select_related('account').get(id=id)
         for key,value in data.dict(exclude_unset=True,exclude={"account"}).items():
             setattr(transaction,key,value)
         if data.account:
             transaction.account_id=data.account
         transaction.receipt=receipt or transaction.receipt
         transaction.save()
+        
+        # Log activity
+        log_transaction_activity(
+            user=request.user,
+            action=ActionChoices.UPDATE,
+            transaction_id=str(id),
+            amount=float(transaction.amount),
+            transaction_type=transaction.transaction_type,
+            account_name=transaction.account.name,
+            additional_info="Transaction details updated"
+        )
+        
         return 200,SuccessSchema(detail="Transaction updated successfully",data=UuidSchema(id=id))
     except Exception as e:
+        # Log failed operation
+        create_failed_operation_alert(
+            operation="Update Transaction",
+            error_message=str(e),
+            entity="Transaction",
+            entity_id=str(id),
+            user=request.user
+        )
         raise HttpError(400,f"Transaction update failed: {str(e)}")
 
 
@@ -184,8 +243,8 @@ def approve_transaction(request, id: uuid.UUID, data: TransactionApproveSchema):
             if trans.status in [TransactionStatus.COMPLETED, TransactionStatus.FAILED]:
                 raise ValueError("Transaction already processed")
 
-            if (data.is_approved and 
-                trans.transaction_type == TransactionType.WITHDRAW and 
+            if (data.is_approved and
+                trans.transaction_type == TransactionType.WITHDRAW and
                 trans.account.balance < trans.amount):
                 raise ValueError("Insufficient funds in the account for withdrawal")
           
@@ -218,21 +277,89 @@ def approve_transaction(request, id: uuid.UUID, data: TransactionApproveSchema):
                 
                 Account.objects.filter(id=trans.account.id).update(balance=F('balance') + delta)
             
+            # Log activity for approval
+            approval_status = "approved" if data.is_approved else "rejected"
+            formatted_amount = format_currency(float(trans.amount))
+            log_transaction_activity(
+                user=request.user,
+                action=ActionChoices.UPDATE,
+                transaction_id=str(id),
+                amount=float(trans.amount),
+                transaction_type=trans.transaction_type,
+                account_name=trans.account.name,
+                additional_info=f"Transaction {approval_status}. Remarks: {data.remarks or 'None'}"
+            )
+            
+            # Create alert for large approved transactions (>20k NPR)
+            if data.is_approved:
+                create_large_transaction_alert(
+                    transaction_id=str(id),
+                    amount=float(trans.amount),
+                    transaction_type=trans.transaction_type,
+                    account_name=trans.account.name,
+                    user=request.user
+                )
+            
         return 200, SuccessSchema(detail="Transaction approved successfully", data=UuidSchema(id=id))
     
     except Transaction.DoesNotExist:
+        create_failed_operation_alert(
+            operation="Approve Transaction",
+            error_message="Transaction not found",
+            entity="Transaction",
+            entity_id=str(id),
+            user=request.user
+        )
         raise HttpError(404, "Transaction not found")
     except ValueError as ve:
+        create_failed_operation_alert(
+            operation="Approve Transaction",
+            error_message=str(ve),
+            entity="Transaction",
+            entity_id=str(id),
+            user=request.user
+        )
         raise HttpError(400, str(ve))
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Approve Transaction",
+            error_message=str(e),
+            entity="Transaction",
+            entity_id=str(id),
+            user=request.user
+        )
         raise HttpError(400, f"Transaction approval failed: {str(e)}")
 
 @router.delete("/{id}",response={200:SuccessSchema[UuidSchema]},operation_id="delete_transaction")
 def delete_transaction(request,id:uuid.UUID):
     try:
-        transaction=Transaction.objects.get(id=id)
+        transaction=Transaction.objects.select_related('account').get(id=id)
+        
+        # Store info before deletion for logging
+        amount = float(transaction.amount)
+        trans_type = transaction.transaction_type
+        account_name = transaction.account.name
+        
         transaction.delete()
+        
+        # Log activity
+        log_transaction_activity(
+            user=request.user,
+            action=ActionChoices.DELETE,
+            transaction_id=str(id),
+            amount=amount,
+            transaction_type=trans_type,
+            account_name=account_name
+        )
+        
         return 200,SuccessSchema(detail="Transaction deleted successfully",data=UuidSchema(id=id))
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Delete Transaction",
+            error_message=str(e),
+            entity="Transaction",
+            entity_id=str(id),
+            user=request.user
+        )
         raise HttpError(400,f"Transaction deletion failed: {str(e)}")
 

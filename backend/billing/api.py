@@ -7,6 +7,11 @@ from .models import Bill,PaymentDetails
 from .schema import BillSchema,BillCreateSchema,BillUpdateSchema,BillFilter,BillSummarySchema,PaymentDetailsInputSchema
 from schemas import IdSchema,SuccessSchema
 from utils.auth import JWTAuth
+from monitor.utils import (
+    log_bill_activity,
+    create_failed_operation_alert
+)
+from monitor.models import ActionChoices
 
 router = Router(auth=JWTAuth(), tags=["bills"])
 
@@ -48,8 +53,23 @@ def bill(request):
 def create_bill(request,data:BillCreateSchema):
     try:
         bill=Bill.objects.create(**data.dict())
+        
+        # Log activity
+        log_bill_activity(
+            user=request.user,
+            action=ActionChoices.CREATE,
+            bill_id=bill.id,
+            amount=float(bill.amount),
+            vendor=bill.vendor
+        )
+        
         return 200,SuccessSchema(detail="Bill created successfully",data=IdSchema(id=bill.id))
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Create Bill",
+            error_message=str(e),
+            user=request.user
+        )
         raise HttpError(400,f"Bill creation failed: {str(e)}")
     
 @router.post("/{id}/mark-paid",response={200:SuccessSchema[IdSchema]},operation_id="mark_bill_as_paid")
@@ -60,8 +80,26 @@ def mark_paid(request,id:int,data:PaymentDetailsInputSchema):
         detail=PaymentDetails.objects.create(transaction_id=data.transaction,note=data.note)
         bill.payment_details=detail
         bill.save()
+        
+        # Log activity
+        log_bill_activity(
+            user=request.user,
+            action=ActionChoices.UPDATE,
+            bill_id=id,
+            amount=float(bill.amount),
+            vendor=bill.vendor,
+            additional_info="Bill marked as paid"
+        )
+        
         return 200,SuccessSchema(detail="Bill marked as paid successfully",data=IdSchema(id=id))
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Mark Bill Paid",
+            error_message=str(e),
+            entity="Bill",
+            entity_id=str(id),
+            user=request.user
+        )
         raise HttpError(400,f"Marking bill as paid failed: {str(e)}")
 
 
@@ -74,8 +112,26 @@ def update_bill(request,id:int,data:BillUpdateSchema):
             setattr(bill,key,value)
         
         bill.save()
+        
+        # Log activity
+        log_bill_activity(
+            user=request.user,
+            action=ActionChoices.UPDATE,
+            bill_id=id,
+            amount=float(bill.amount),
+            vendor=bill.vendor,
+            additional_info="Bill details updated"
+        )
+        
         return 200,SuccessSchema(detail="Bill updated successfully",data=IdSchema(id=id))
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Update Bill",
+            error_message=str(e),
+            entity="Bill",
+            entity_id=str(id),
+            user=request.user
+        )
         raise HttpError(400,f"Bill update failed: {str(e)}")
 
 @router.put("/{id}/mark-unpaid",response={200:SuccessSchema[IdSchema]},operation_id="mark_bill_as_unpaid")
@@ -87,8 +143,26 @@ def mark_unpaid(request,id:int):
             bill.payment_details.delete()
         bill.payment_details = None
         bill.save()
+        
+        # Log activity
+        log_bill_activity(
+            user=request.user,
+            action=ActionChoices.UPDATE,
+            bill_id=id,
+            amount=float(bill.amount),
+            vendor=bill.vendor,
+            additional_info="Bill marked as unpaid"
+        )
+        
         return 200,SuccessSchema(detail="Bill marked as unpaid successfully",data=IdSchema(id=id))
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Mark Bill Unpaid",
+            error_message=str(e),
+            entity="Bill",
+            entity_id=str(id),
+            user=request.user
+        )
         raise HttpError(400,f"Marking bill as unpaid failed: {str(e)}")
 
 
@@ -97,9 +171,31 @@ def mark_unpaid(request,id:int):
 def delete_bill(request,id:int):
     try:
         bill=Bill.objects.get(id=id)
+        
+        # Store info before deletion for logging
+        amount = float(bill.amount)
+        vendor = bill.vendor
+        
         bill.delete()
+        
+        # Log activity
+        log_bill_activity(
+            user=request.user,
+            action=ActionChoices.DELETE,
+            bill_id=id,
+            amount=amount,
+            vendor=vendor
+        )
+        
         return 200,SuccessSchema(detail="Bill deleted successfully",data=IdSchema(id=id))
     except Exception as e:
+        create_failed_operation_alert(
+            operation="Delete Bill",
+            error_message=str(e),
+            entity="Bill",
+            entity_id=str(id),
+            user=request.user
+        )
         raise HttpError(400,f"Bill deletion failed: {str(e)}")
     
 
