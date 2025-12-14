@@ -27,7 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-ud76rki#xhwwh$dz2e4=r#8ly!03l=6iw5vev@8*01fe#uobco'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
 # ALLOWED_HOSTS = []
 # # Allow specific origins
@@ -213,36 +213,84 @@ UNFOLD = {
 
 
     "SIDEBAR": {
-    "show_search": True,
-    "show_all_applications": True,
-    "navigation": [
+        "show_search": True,
+        "show_all_applications": False,
+        "navigation": [
             {
-                "title": _("Navigation"),
+                "title": _("Main"),
                 "separator": True,
                 "items": [
                     {
                         "title": _("Dashboard"),
                         "icon": "dashboard",
                         "link": reverse_lazy("admin:index"),
+                        "badge": "home",
                     },
+                ],
+            },
+            {
+                "title": _("Security & Users"),
+                "separator": True,
+                "items": [
                     {
                         "title": _("User Profiles"),
                         "icon": "person",
                         "link": reverse_lazy("admin:security_userprofile_changelist"),
                     },
+                    {
+                        "title": _("Roles"),
+                        "icon": "group",
+                        "link": reverse_lazy("admin:auth_group_changelist"),
+                    },
                 ],
             },
-            # {
-            #     "title": _("Administration"),
-            #     "separator": True,
-            #     "items": [
-            #         {
-            #             "title": _("Activity Logs"),
-            #             "icon": "history",
-            #             "link": reverse_lazy("admin:admin_logentry_changelist"),
-            #         },
-            #     ],
-            # },
+            {
+                "title": _("Financial Management"),
+                "separator": True,
+                "items": [
+                    {
+                        "title": _("Accounts"),
+                        "icon": "account_balance",
+                        "link": reverse_lazy("admin:account_account_changelist"),
+                    },
+                    {
+                        "title": _("Transactions"),
+                        "icon": "swap_horiz",
+                        "link": reverse_lazy("admin:transaction_transaction_changelist"),
+                    },
+                    {
+                        "title": _("Bills"),
+                        "icon": "receipt",
+                        "link": reverse_lazy("admin:billing_bill_changelist"),
+                    },
+                    {
+                        "title": _("Invoices"),
+                        "icon": "description",
+                        "link": reverse_lazy("admin:billing_invoice_changelist"),
+                    },
+                    {
+                        "title": _("Payments"),
+                        "icon": "payment",
+                        "link": reverse_lazy("admin:billing_paymentdetails_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": _("Monitoring"),
+                "separator": True,
+                "items": [
+                    {
+                        "title": _("Activity Logs"),
+                        "icon": "history",
+                        "link": reverse_lazy("admin:monitor_activitylog_changelist"),
+                    },
+                    {
+                        "title": _("Alerts"),
+                        "icon": "notifications",
+                        "link": reverse_lazy("admin:monitor_alert_changelist"),
+                    },
+                ],
+            },
         ],
     },
 }

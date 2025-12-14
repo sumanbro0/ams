@@ -1,5 +1,5 @@
-# from unfold.admin import ModelAdmin
-from django.contrib.admin import ModelAdmin,site,register
+from unfold.admin import ModelAdmin
+from django.contrib.admin import site, register
 
 from django.contrib.auth.models import Group
 from .models import UserProfile
