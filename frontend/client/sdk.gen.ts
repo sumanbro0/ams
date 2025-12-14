@@ -592,6 +592,7 @@ export const markInvoiceAsUnpaid = <ThrowOnError extends boolean = false>(option
  */
 export const sendPaymentReminder = <ThrowOnError extends boolean = false>(options: Options<SendPaymentReminderData, ThrowOnError>) => {
     return (options.client ?? client).post<SendPaymentReminderResponses, SendPaymentReminderErrors, ThrowOnError>({
+        ...formDataBodySerializer,
         responseType: 'json',
         security: [
             {
@@ -602,7 +603,7 @@ export const sendPaymentReminder = <ThrowOnError extends boolean = false>(option
         url: '/api/invoice/{invoice_id}/send-reminder',
         ...options,
         headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': null,
             ...options.headers
         }
     });

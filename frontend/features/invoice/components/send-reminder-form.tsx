@@ -21,6 +21,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
+import { pdf } from "@react-pdf/renderer";
+import { InvoicePDF } from "./invoice-pdf";
 
 type ReminderFormData = {
   message: string;
@@ -34,7 +36,7 @@ type SendReminderFormProps = {
 export function SendReminderForm({ invoice, onCancel }: SendReminderFormProps) {
   const sendReminderMutation = useSendReminderMutation();
 
-  const handleSendReminder = (data: ReminderFormData) => {
+  const handleSendReminder = async (data: ReminderFormData) => {
     if (!invoice) return;
 
     if (!invoice.email) {
@@ -44,10 +46,13 @@ export function SendReminderForm({ invoice, onCancel }: SendReminderFormProps) {
       return;
     }
 
+    const attachment = await pdf(<InvoicePDF invoice={invoice} />).toBlob();
+
     sendReminderMutation.mutate(
       {
         id: Number(invoice.id),
         message: data.message,
+        attachment: attachment,
       },
       {
         onSuccess: () => {

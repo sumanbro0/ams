@@ -7,9 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SendReminderForm } from "./send-reminder-form";
-import { toast } from "sonner";
 import type { InvoiceOutSchema } from "@/client";
-import { useSendReminderMutation } from "../use-api";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 type SendReminderModalProps = {

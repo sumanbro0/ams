@@ -1,5 +1,5 @@
 from decimal import Decimal
-from ninja import Router,Query
+from ninja import File, Router,Query, UploadedFile
 from ninja.errors import HttpError
 from typing import List
 from django.shortcuts import get_object_or_404
@@ -17,9 +17,8 @@ from monitor.utils import (
     create_failed_operation_alert
 )
 from monitor.models import ActionChoices
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.conf import settings
-from django.utils import timezone
 
 router = Router(tags=["invoices"],auth=JWTAuth())
 
@@ -262,8 +261,8 @@ def mark_invoice_as_unpaid(request, invoice_id: int):
         )
         raise HttpError(400, f"Marking invoice as unpaid failed: {str(e)}")
     
-@router.post("/{invoice_id}/send-reminder", response={200: InvoiceOutSchema, 403: ForbiddenSchema},operation_id="send_payment_reminder")
-def send_payment_reminder(request, invoice_id: int, payload: InvoiceReminderInfo):
+@router.post("/{invoice_id}/send-reminder", response={200: InvoiceOutSchema, 403: ForbiddenSchema}, operation_id="send_payment_reminder")
+def send_payment_reminder(request, invoice_id: int, payload: InvoiceReminderInfo, attachment: UploadedFile = File(None)):
     permission_check = check_permission(request.user, 'billing.change_invoice')
     if permission_check:
         return permission_check
@@ -288,13 +287,20 @@ def send_payment_reminder(request, invoice_id: int, payload: InvoiceReminderInfo
         """
         
         try:
-            send_mail(
+            # Create EmailMessage instead of using send_mail
+            email = EmailMessage(
                 subject=subject,
-                message=message,
+                body=message,
                 from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[invoice.email],
-                fail_silently=False,
+                to=[invoice.email],
             )
+            
+            # Attach file if provided
+            if attachment:
+                email.attach(f"invoice-{invoice.invoice_number}.pdf", attachment.read(), attachment.content_type)
+            
+            email.send(fail_silently=False)
+            
         except Exception as email_error:
             create_failed_operation_alert(
                 operation="Send Payment Reminder",

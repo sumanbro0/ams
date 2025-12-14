@@ -51,8 +51,10 @@ export function InvoicesTable({
   onDelete,
 }: InvoicesTableProps) {
   const { hasPermission } = usePermissionCheck();
-  const canEdit = hasPermission("billing.change_invoice") || hasPermission("change_invoice");
-  const canDelete = hasPermission("billing.delete_invoice") || hasPermission("delete_invoice");
+  const canEdit =
+    hasPermission("billing.change_invoice") || hasPermission("change_invoice");
+  const canDelete =
+    hasPermission("billing.delete_invoice") || hasPermission("delete_invoice");
   const hasResults = invoices.length > 0;
 
   return (
@@ -136,7 +138,9 @@ export function InvoicesTable({
                           onClick={async () => {
                             try {
                               await downloadInvoicePDF(invoice);
-                              toast.success("Invoice PDF downloaded successfully");
+                              toast.success(
+                                "Invoice PDF downloaded successfully"
+                              );
                             } catch (error) {
                               toast.error(
                                 error instanceof Error
@@ -188,8 +192,8 @@ export function InvoicesTable({
 
                         {/* Separator before destructive actions */}
                         {canEdit &&
-                          (invoice.status !== "paid" &&
-                            invoice.status !== "cancelled") &&
+                          invoice.status !== "paid" &&
+                          invoice.status !== "cancelled" &&
                           canDelete && <DropdownMenuSeparator />}
 
                         {/* Cancel Invoice - not available for already cancelled or paid */}

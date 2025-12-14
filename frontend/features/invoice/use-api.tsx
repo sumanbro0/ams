@@ -241,13 +241,24 @@ export const useMarkInvoiceAsPaidMutation = () => {
 export const useSendReminderMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, message }: { id: number; message: string }) => {
+    mutationFn: async ({
+      id,
+      message,
+      attachment,
+    }: {
+      id: number;
+      message: string;
+      attachment: Blob | null;
+    }) => {
       const res = await sendPaymentReminder({
         path: {
           invoice_id: id,
         },
         body: {
-          message,
+          payload: {
+            message,
+          },
+          attachment: attachment || undefined,
         },
       });
       if (res.error) {
