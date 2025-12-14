@@ -327,41 +327,6 @@ The backend is configured for deployment on platforms like Railway, Heroku, or s
    python manage.py collectstatic --noinput
    ```
 
-#### Heroku Deployment
-
-1. **Install Heroku CLI** and login:
-   ```bash
-   heroku login
-   ```
-
-2. **Create a Heroku app:**
-   ```bash
-   heroku create your-app-name
-   ```
-
-3. **Add PostgreSQL addon:**
-   ```bash
-   heroku addons:create heroku-postgresql:hobby-dev
-   ```
-
-4. **Set environment variables:**
-   ```bash
-   heroku config:set SECRET_KEY=your-secret-key
-   heroku config:set DEBUG=False
-   # Add other environment variables as needed
-   ```
-
-5. **Deploy:**
-   ```bash
-   git push heroku main
-   ```
-
-6. **Run migrations and setup:**
-   ```bash
-   heroku run python manage.py migrate
-   heroku run python manage.py setup_groups
-   heroku run python manage.py collectstatic --noinput
-   ```
 
 #### General Deployment Steps
 
@@ -453,11 +418,5 @@ For other platforms (Netlify, AWS, etc.):
 - **Build errors**: Clear `.next` folder and `node_modules`, then reinstall dependencies
 - **Type errors**: Run `pnpm generate` to regenerate API client types
 
-## License
 
-[Add your license here]
-
-## Contributing
-
-[Add contribution guidelines here]
 
