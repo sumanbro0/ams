@@ -127,7 +127,6 @@ export function AccountsClient() {
   const handleEditAccount = useCallback((account: AccountReadSchema) => {
     setEditingAccount(account);
     setIsDialogOpen(true);
-    console.log("Editing account:", account);
   }, []);
 
   const hasChanges = !areFiltersEqual(draftFilters, appliedFilters);

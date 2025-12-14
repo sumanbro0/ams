@@ -28,7 +28,6 @@ export async function downloadInvoicePDF(invoice: InvoiceOutSchema) {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   } catch (error) {
-    console.error("Error generating PDF:", error);
     throw new Error("Failed to generate PDF invoice");
   }
 }

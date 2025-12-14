@@ -19,8 +19,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log error for debugging
-    console.error("Global error boundary caught:", error);
+    // Error handled by error boundary UI
   }, [error]);
 
   return (

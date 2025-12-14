@@ -27,7 +27,6 @@ export default function AuthProvider({
     }
     if (role && accessToken) {
       const decoded = jwtDecode<JwtPayload>(accessToken);
-      console.log(decoded);
       if (decoded.role !== role) {
         logOut();
         toast.error("You are not authorized to access this page");

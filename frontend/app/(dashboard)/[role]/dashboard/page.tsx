@@ -85,7 +85,7 @@ export default function DashboardPage() {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("Failed to generate PDF:", error);
+      // Error handled silently
     } finally {
       setIsExporting(false);
     }

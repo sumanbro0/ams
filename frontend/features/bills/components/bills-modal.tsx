@@ -101,7 +101,6 @@ export function BillModal({ open, onOpenChange, bill }: BillModalProps) {
       issue_date: new Date(data.issue_date).toISOString().split("T")[0],
     };
 
-    console.log("Formatted", formattedData.due_date);
     if (bill) {
       updateBillMutation.mutate(
         { id: bill.id, data: formattedData },

@@ -105,7 +105,6 @@ export const useCreateTransaction = () => {
         },
       });
       if (res.error) {
-        console.error(res.error);
         throw new Error(getErrorMessage(res.error));
       }
       return res.data;
@@ -182,7 +181,7 @@ export function useTransactionsPusher() {
     "transaction.created",
     (payload) => {
       const newTransaction = payload.data;
-      
+
       // Update all transactions queries
       queryClient.setQueriesData<PagedTransactionReadSchema | null>(
         { queryKey: ["transactions"] },
@@ -195,7 +194,7 @@ export function useTransactionsPusher() {
           };
         }
       );
-      
+
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     }
   );
@@ -205,7 +204,7 @@ export function useTransactionsPusher() {
     "transaction.updated",
     (payload) => {
       const updatedTransaction = payload.data;
-      
+
       // Update all transactions queries
       queryClient.setQueriesData<PagedTransactionReadSchema | null>(
         { queryKey: ["transactions"] },
@@ -219,7 +218,7 @@ export function useTransactionsPusher() {
           };
         }
       );
-      
+
       queryClient.invalidateQueries({
         queryKey: ["approveable-transactions"],
       });
@@ -232,7 +231,7 @@ export function useTransactionsPusher() {
     "transaction.deleted",
     (payload) => {
       const deletedId = payload.data.id;
-      
+
       // Update all transactions queries
       queryClient.setQueriesData<PagedTransactionReadSchema | null>(
         { queryKey: ["transactions"] },
@@ -245,7 +244,7 @@ export function useTransactionsPusher() {
           };
         }
       );
-      
+
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     }
   );

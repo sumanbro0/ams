@@ -35,10 +35,7 @@ export default function DashboardError({
   const isPermissionDenied = isPermissionError(error);
 
   useEffect(() => {
-    // Log error for debugging
-    if (process.env.NODE_ENV === "development") {
-      console.error("Dashboard error:", error);
-    }
+    // Error handled by error boundary UI
   }, [error]);
 
   const getErrorConfig = () => {

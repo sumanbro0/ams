@@ -31,10 +31,7 @@ export default function Error({
   const errorInfo = getErrorInfo(error);
 
   useEffect(() => {
-    // Log error for debugging
-    if (process.env.NODE_ENV === "development") {
-      console.error("Error boundary caught:", error);
-    }
+    // Error handled by error boundary UI
   }, [error]);
 
   const getErrorConfig = () => {

@@ -57,7 +57,6 @@ export const useGetAccountsQuery = ({
         },
       });
       if (accounts.error) {
-        console.error(accounts.error);
         return null;
       }
       return accounts.data ?? null;
@@ -72,7 +71,6 @@ export const useAccountSelectQuery = () => {
     queryFn: async () => {
       const accounts = await getSelectAccount();
       if (accounts.error) {
-        console.error(accounts.error);
         return null;
       }
       return accounts.data ?? null;
@@ -87,7 +85,6 @@ export const useSummaryQuery = () => {
     queryFn: async () => {
       const summary = await getAccountSummary();
       if (summary.error) {
-        console.error(summary.error);
         return null;
       }
       return summary.data ?? null;
@@ -104,7 +101,6 @@ export const useCreateAccountMutation = () => {
         body: { ...account, balance: account.opening_balance },
       });
       if (response.error) {
-        console.error(response.error);
         throw new Error(getErrorMessage(response.error));
       }
 
@@ -145,7 +141,6 @@ export const useUpdateAccountMutation = () => {
         },
       });
       if (response.error) {
-        console.error(response.error);
         throw new Error(getErrorMessage(response.error));
       }
 

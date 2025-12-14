@@ -28,9 +28,6 @@ export function usePusherEvent<T>(
     if (!channel) return;
 
     const handleEvent = (data: T) => {
-      console.log("event name", eventName);
-      console.log("data", data);
-
       setTimeout(() => {
         document.title = `(${eventName.replace(".", " ")})`;
       }, 1000);

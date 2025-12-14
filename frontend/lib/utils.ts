@@ -21,14 +21,12 @@ let audioInstance: HTMLAudioElement | null = null;
 
 export function playNotification() {
   if (typeof window === "undefined") return;
-  console.log("Playing notification sound");
   if (!audioInstance) {
     audioInstance = new Audio("/noti.mp3");
     audioInstance.preload = "auto";
   }
 
-  audioInstance.play().catch((error) => {
+  audioInstance.play().catch(() => {
     // Ignore autoplay errors (browser restrictions)
-    console.warn("Could not play notification sound:", error);
   });
 }

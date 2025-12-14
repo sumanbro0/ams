@@ -231,11 +231,6 @@ export function handleApiError(
     }
   }
 
-  // Log error for debugging (in development)
-  if (process.env.NODE_ENV === "development") {
-    console.error("API Error:", errorInfo);
-  }
-
   return errorInfo;
 }
 
