@@ -9,7 +9,6 @@ class AccountAdmin(ModelAdmin):
     search_fields = ['name', 'number', 'category']
     list_filter = ['account_type', 'is_active', 'created_at']
     list_display_links = ['id', 'name']
-    readonly_fields = ['created_at', 'updated_at']
     
     compressed_fields = True
     warn_unsaved_form = True

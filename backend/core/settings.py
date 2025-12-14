@@ -27,13 +27,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-ud76rki#xhwwh$dz2e4=r#8ly!03l=6iw5vev@8*01fe#uobco'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
 
 # ALLOWED_HOSTS = []
 # # Allow specific origins
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
-    "https://ams-one-eta.vercel.app"
+    "https://ams-one-eta.vercel.app/"
 ]
 ALLOWED_HOSTS = ['*', 'ams-one-eta.vercel.app']  # Or specific Railway domain
 CSRF_TRUSTED_ORIGINS = ['https://*.up.railway.app', 'https://ams-one-eta.vercel.app']
