@@ -29,17 +29,19 @@ SECRET_KEY = 'django-insecure-ud76rki#xhwwh$dz2e4=r#8ly!03l=6iw5vev@8*01fe#uobco
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
-# Allow specific origins
+# ALLOWED_HOSTS = []
+# # Allow specific origins
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
+    "https://ams-one-eta.vercel.app/"
 ]
+ALLOWED_HOSTS = ['*', 'ams-one-eta.vercel.app']  # Or specific Railway domain
+CSRF_TRUSTED_ORIGINS = ['https://*.up.railway.app', 'https://ams-one-eta.vercel.app']
+
 
 # # Or allow all (dev only!)
 # CORS_ALLOW_ALL_ORIGINS = True
 
-# # If you need credentials
-# CORS_ALLOW_CREDENTIALS = True
 
 # Application definition
 
@@ -66,6 +68,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -153,6 +156,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 STATIC_URL = '/static/'
 # STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
