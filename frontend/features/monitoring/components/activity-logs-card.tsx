@@ -24,32 +24,27 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Activity, CheckCircle, XCircle, Search, Filter } from "lucide-react";
-
-export type ActivityLog = {
-  id: string;
-  timestamp: string;
-  user: string;
-  action: string;
-  entity: string;
-  entityId: string;
-  status: "success" | "failed" | "pending";
-  ipAddress: string;
-  details: string;
-};
+import type { ActivityLogSchema } from "@/client";
+import {
+  formatTimestamp,
+  getUserDisplayName,
+  getStatusFromSuccess,
+} from "../utils";
 
 interface ActivityLogsCardProps {
-  logs: ActivityLog[];
+  logs: ActivityLogSchema[];
   searchQuery: string;
   onSearchChange: (value: string) => void;
   statusFilter: string;
   onStatusFilterChange: (value: string) => void;
   actionFilter: string;
   onActionFilterChange: (value: string) => void;
+  availableActions: string[];
 }
 
-function getStatusIcon(status: string) {
+function getStatusIcon(status: "success" | "failed" | "pending") {
   switch (status) {
     case "success":
       return <CheckCircle className="h-4 w-4 text-green-600" />;
@@ -70,6 +65,7 @@ export function ActivityLogsCard({
   onStatusFilterChange,
   actionFilter,
   onActionFilterChange,
+  availableActions,
 }: ActivityLogsCardProps) {
   return (
     <Card className="lg:col-span-2">
@@ -108,68 +104,74 @@ export function ActivityLogsCard({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Actions</SelectItem>
-              <SelectItem value="Create Invoice">Create Invoice</SelectItem>
-              <SelectItem value="Update Transaction">
-                Update Transaction
-              </SelectItem>
-              <SelectItem value="Delete Bill">Delete Bill</SelectItem>
-              <SelectItem value="Approve Transaction">
-                Approve Transaction
-              </SelectItem>
-              <SelectItem value="Record Payment">Record Payment</SelectItem>
+              {availableActions.map((action) => (
+                <SelectItem key={action} value={action}>
+                  {action}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
 
-        <ScrollArea className="h-[500px]">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Timestamp</TableHead>
-                <TableHead>User</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Entity</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Details</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {logs.map((log) => (
-                <TableRow key={log.id}>
-                  <TableCell className="whitespace-nowrap text-sm">
-                    {log.timestamp}
-                  </TableCell>
-                  <TableCell className="font-medium">{log.user}</TableCell>
-                  <TableCell>{log.action}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="text-sm">{log.entity}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {log.entityId}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {getStatusIcon(log.status)}
-                      <Badge
-                        variant={
-                          log.status === "success"
-                            ? "default"
-                            : log.status === "failed"
-                            ? "destructive"
-                            : "secondary"
-                        }
-                      >
-                        {log.status}
-                      </Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-sm">{log.details}</TableCell>
+        <ScrollArea className="h-[500px] w-full">
+          <div className="min-w-[800px]">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[150px]">Timestamp</TableHead>
+                  <TableHead className="w-[150px]">User</TableHead>
+                  <TableHead className="w-[150px]">Action</TableHead>
+                  <TableHead className="w-[150px]">Entity</TableHead>
+                  <TableHead className="w-[120px]">Status</TableHead>
+                  <TableHead>Details</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {logs.map((log) => {
+                  const status = getStatusFromSuccess(log.is_success);
+                  const userName = getUserDisplayName(log.user);
+                  const timestamp = formatTimestamp(log.created_at);
+                  return (
+                    <TableRow key={log.id}>
+                      <TableCell className="whitespace-nowrap text-sm">
+                        {timestamp}
+                      </TableCell>
+                      <TableCell className="font-medium whitespace-nowrap">
+                        {userName}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">{log.action}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="text-sm whitespace-nowrap">{log.entity}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {log.entity_id}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {getStatusIcon(status)}
+                          <Badge
+                            variant={
+                              status === "success"
+                                ? "default"
+                                : status === "failed"
+                                ? "destructive"
+                                : "secondary"
+                            }
+                          >
+                            {status}
+                          </Badge>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm">{log.details}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+          <ScrollBar orientation="horizontal" />
         </ScrollArea>
       </CardContent>
     </Card>

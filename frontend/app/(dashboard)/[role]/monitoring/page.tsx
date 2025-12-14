@@ -1,156 +1,88 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { toast } from "sonner";
 import { MonitoringHeader } from "@/features/monitoring/components/monitoring-header";
 import { MonitoringSummaryCards } from "@/features/monitoring/components/monitoring-summary-cards";
+import { ActivityLogsCard } from "@/features/monitoring/components/activity-logs-card";
+import { AlertsCard } from "@/features/monitoring/components/alerts-card";
 import {
-  ActivityLogsCard,
-  ActivityLog,
-} from "@/features/monitoring/components/activity-logs-card";
+  useClearAlerts,
+  useGetMonitorLogs,
+  useMarkAlertAsRead,
+  useMarkAllAlertsAsRead,
+  useMonitoringPusher,
+} from "@/features/monitoring/use-api";
 import {
-  AlertsCard,
-  Alert,
-} from "@/features/monitoring/components/alerts-card";
-
-const mockActivityLogs: ActivityLog[] = [
-  {
-    id: "1",
-    timestamp: "2024-01-15 14:32:15",
-    user: "John Doe",
-    action: "Create Invoice",
-    entity: "Invoice",
-    entityId: "INV-2024-001",
-    status: "success",
-    ipAddress: "192.168.1.100",
-    details: "Created invoice for $5,000",
-  },
-  {
-    id: "2",
-    timestamp: "2024-01-15 14:28:43",
-    user: "Jane Smith",
-    action: "Update Transaction",
-    entity: "Transaction",
-    entityId: "TXN-2024-156",
-    status: "success",
-    ipAddress: "192.168.1.105",
-    details: "Updated transaction amount to $2,300",
-  },
-  {
-    id: "3",
-    timestamp: "2024-01-15 14:15:22",
-    user: "Mike Johnson",
-    action: "Delete Bill",
-    entity: "Bill",
-    entityId: "BILL-2024-089",
-    status: "failed",
-    ipAddress: "192.168.1.110",
-    details: "Failed: Insufficient permissions",
-  },
-  {
-    id: "4",
-    timestamp: "2024-01-15 14:05:11",
-    user: "Sarah Williams",
-    action: "Approve Transaction",
-    entity: "Transaction",
-    entityId: "TXN-2024-155",
-    status: "success",
-    ipAddress: "192.168.1.115",
-    details: "Approved transaction for $8,500",
-  },
-  {
-    id: "5",
-    timestamp: "2024-01-15 13:58:30",
-    user: "Tom Brown",
-    action: "Record Payment",
-    entity: "Payment",
-    entityId: "PAY-2024-234",
-    status: "success",
-    ipAddress: "192.168.1.120",
-    details: "Recorded payment of $3,200",
-  },
-  {
-    id: "6",
-    timestamp: "2024-01-15 13:45:18",
-    user: "Emily Davis",
-    action: "Create Bill",
-    entity: "Bill",
-    entityId: "BILL-2024-090",
-    status: "pending",
-    ipAddress: "192.168.1.125",
-    details: "Bill pending approval",
-  },
-];
-
-const mockAlerts: Alert[] = [
-  {
-    id: "1",
-    type: "critical",
-    message: "Multiple failed login attempts detected from IP 192.168.1.200",
-    timestamp: "2024-01-15 14:45:00",
-    read: false,
-  },
-  {
-    id: "2",
-    type: "warning",
-    message: "5 invoices are overdue by more than 30 days",
-    timestamp: "2024-01-15 14:30:00",
-    read: false,
-  },
-  {
-    id: "3",
-    type: "critical",
-    message: "Unauthorized access attempt to admin panel",
-    timestamp: "2024-01-15 14:15:00",
-    read: true,
-  },
-  {
-    id: "4",
-    type: "info",
-    message: "System backup completed successfully",
-    timestamp: "2024-01-15 14:00:00",
-    read: true,
-  },
-  {
-    id: "5",
-    type: "warning",
-    message: "Database storage usage at 85%",
-    timestamp: "2024-01-15 13:45:00",
-    read: false,
-  },
-];
+  getUniqueActions,
+  getUserDisplayName,
+  getStatusFromSuccess,
+} from "@/features/monitoring/utils";
 
 export default function MonitoringPage() {
-  const [activityLogs] = useState<ActivityLog[]>(mockActivityLogs);
-  const [alerts, setAlerts] = useState<Alert[]>(mockAlerts);
+  const { data } = useGetMonitorLogs();
+  const markAlertAsReadMutation = useMarkAlertAsRead();
+  const markAllAlertsAsReadMutation = useMarkAllAlertsAsRead();
+  const deleteAlert = useClearAlerts();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [actionFilter, setActionFilter] = useState("all");
+  const [pendingAlertId, setPendingAlertId] = useState<number | null>(null);
 
-  const filteredLogs = activityLogs.filter((log) => {
-    const matchesSearch =
-      log.user.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.entityId.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "all" || log.status === statusFilter;
-    const matchesAction = actionFilter === "all" || log.action === actionFilter;
-    return matchesSearch && matchesStatus && matchesAction;
-  });
+  const activityLogs = data?.activity_logs || [];
+  const alerts = data?.alerts || [];
 
-  const unreadAlerts = alerts.filter((alert) => !alert.read).length;
+  const filteredLogs = useMemo(() => {
+    return activityLogs.filter((log) => {
+      const userName = getUserDisplayName(log.user);
+      const matchesSearch =
+        userName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        log.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        log.entity_id.toLowerCase().includes(searchQuery.toLowerCase());
+
+      const status = getStatusFromSuccess(log.is_success);
+      const matchesStatus = statusFilter === "all" || status === statusFilter;
+      const matchesAction =
+        actionFilter === "all" || log.action === actionFilter;
+
+      return matchesSearch && matchesStatus && matchesAction;
+    });
+  }, [activityLogs, searchQuery, statusFilter, actionFilter]);
+
+  const availableActions = useMemo(
+    () => getUniqueActions(activityLogs),
+    [activityLogs]
+  );
+
+  const unreadAlerts = alerts.filter((alert) => !alert.is_read).length;
   const criticalAlerts = alerts.filter(
-    (alert) => alert.type === "critical"
+    (alert) => alert.severity === "CRITICAL"
   ).length;
-
-  const markAsRead = (id: string) => {
-    setAlerts(
-      alerts.map((alert) =>
-        alert.id === id ? { ...alert, read: true } : alert
-      )
-    );
+  useMonitoringPusher();
+  const markAsRead = (id: number) => {
+    setPendingAlertId(id);
+    markAlertAsReadMutation.mutate(id.toString(), {
+      onSuccess: () => {
+        toast.success("Alert marked as read");
+      },
+      onError: (error) => {
+        toast.error(error.message || "Failed to mark alert as read");
+      },
+      onSettled: () => {
+        setPendingAlertId(null);
+      },
+    });
   };
 
   const markAllAsRead = () => {
-    setAlerts(alerts.map((alert) => ({ ...alert, read: true })));
+    markAllAlertsAsReadMutation.mutate(undefined, {
+      onSuccess: () => {
+        toast.success("All alerts marked as read");
+      },
+      onError: (error) => {
+        toast.error(error.message || "Failed to mark all alerts as read");
+      },
+    });
   };
 
   return (
@@ -173,12 +105,17 @@ export default function MonitoringPage() {
             onStatusFilterChange={setStatusFilter}
             actionFilter={actionFilter}
             onActionFilterChange={setActionFilter}
+            availableActions={availableActions}
           />
 
           <AlertsCard
             alerts={alerts}
             onMarkAsRead={markAsRead}
             onMarkAllAsRead={markAllAsRead}
+            onClearAll={deleteAlert.mutate}
+            isDeleting={deleteAlert.isPending}
+            pendingAlertId={pendingAlertId}
+            isMarkingAllAsRead={markAllAlertsAsReadMutation.isPending}
           />
         </div>
       </div>

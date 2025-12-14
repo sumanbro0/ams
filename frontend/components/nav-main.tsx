@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/sidebar";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export function NavMain({
   items,
@@ -19,6 +21,8 @@ export function NavMain({
     title: string;
     url: string;
     icon?: Icon;
+    count?: number;
+    hasNewUpdates?: boolean;
   }[];
 }) {
   const pathname = usePathname();
@@ -52,9 +56,33 @@ export function NavMain({
                 tooltip={item.title}
                 asChild
               >
-                <Link href={item.url}>
-                  {item.icon && <item.icon />}
-                  <span>{item.title}</span>
+                <Link
+                  href={item.url}
+                  className="flex items-center justify-between w-full"
+                >
+                  <div className="flex items-center gap-2">
+                    {item.icon && <item.icon className="size-4" />}
+                    <span>{item.title}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {item.count !== undefined && item.count > 0 && (
+                      <Badge
+                        variant="secondary"
+                        className="h-4 min-w-4  flex items-center justify-center text-xs"
+                      >
+                        {item.count}
+                      </Badge>
+                    )}
+                    {item.hasNewUpdates && (
+                      <span
+                        className={cn(
+                          "h-2 w-2 rounded-full bg-primary",
+                          "animate-pulse"
+                        )}
+                        aria-label="New updates"
+                      />
+                    )}
+                  </div>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

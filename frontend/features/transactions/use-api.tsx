@@ -13,8 +13,11 @@ import {
   TransactionUpdateSchema,
   TransactionWriteSchema,
   updateTransaction,
+  type PagedTransactionReadSchema,
+  type TransactionReadSchema,
 } from "@/client";
 import { getErrorMessage } from "@/lib/utils";
+import { usePusherChannel, usePusherEvent } from "@/hooks/use-pusher";
 
 type TransactionQuery = TransactionFilter & {
   page?: number;
@@ -168,3 +171,82 @@ export const useDeleteTransaction = () => {
     },
   });
 };
+
+// Pusher hooks for realtime updates
+export function useTransactionsPusher() {
+  const queryClient = useQueryClient();
+  const channel = usePusherChannel("transactions");
+
+  usePusherEvent<{ data: TransactionReadSchema }>(
+    channel,
+    "transaction.created",
+    (payload) => {
+      const newTransaction = payload.data;
+      
+      // Update all transactions queries
+      queryClient.setQueriesData<PagedTransactionReadSchema | null>(
+        { queryKey: ["transactions"] },
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            items: [newTransaction, ...oldData.items],
+            count: oldData.count + 1,
+          };
+        }
+      );
+      
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    }
+  );
+
+  usePusherEvent<{ data: TransactionReadSchema }>(
+    channel,
+    "transaction.updated",
+    (payload) => {
+      const updatedTransaction = payload.data;
+      
+      // Update all transactions queries
+      queryClient.setQueriesData<PagedTransactionReadSchema | null>(
+        { queryKey: ["transactions"] },
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            items: oldData.items.map((item) =>
+              item.id === updatedTransaction.id ? updatedTransaction : item
+            ),
+          };
+        }
+      );
+      
+      queryClient.invalidateQueries({
+        queryKey: ["approveable-transactions"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    }
+  );
+
+  usePusherEvent<{ data: { id: string } }>(
+    channel,
+    "transaction.deleted",
+    (payload) => {
+      const deletedId = payload.data.id;
+      
+      // Update all transactions queries
+      queryClient.setQueriesData<PagedTransactionReadSchema | null>(
+        { queryKey: ["transactions"] },
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            items: oldData.items.filter((item) => item.id !== deletedId),
+            count: Math.max(0, oldData.count - 1),
+          };
+        }
+      );
+      
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    }
+  );
+}

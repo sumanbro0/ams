@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApproveTransactionData, ApproveTransactionResponses, CreateAccountData, CreateAccountResponses, CreateBillData, CreateBillResponses, CreateInvoiceData, CreateInvoiceResponses, CreateTransactionData, CreateTransactionResponses, DeleteAccountData, DeleteAccountResponses, DeleteBillData, DeleteBillResponses, DeleteInvoiceData, DeleteInvoiceResponses, DeleteTransactionData, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryResponses, GetApproveableTransactionsData, GetApproveableTransactionsResponses, GetBillsData, GetBillsResponses, GetBillSummaryData, GetBillSummaryResponses, GetInvoiceData, GetInvoiceResponses, GetMeData, GetMeErrors, GetMeResponses, GetReportData, GetReportResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionSelectListData, GetTransactionSelectListResponses, GetTransactionsResponses, ListInvoicesData, ListInvoicesResponses, LoginData, LoginErrors, LoginResponses, MarkBillAsPaidData, MarkBillAsPaidResponses, MarkBillAsUnpaidData, MarkBillAsUnpaidResponses, MarkInvoiceAsPaidData, MarkInvoiceAsPaidResponses, MarkInvoiceAsUnpaidData, MarkInvoiceAsUnpaidResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, SendPaymentReminderData, SendPaymentReminderResponses, UpdateAccountData, UpdateAccountResponses, UpdateBillData, UpdateBillResponses, UpdateInvoiceData, UpdateInvoiceResponses, UpdateInvoiceStatusData, UpdateInvoiceStatusResponses, UpdateTransactionData, UpdateTransactionResponses } from './types.gen';
+import type { ApproveTransactionData, ApproveTransactionErrors, ApproveTransactionResponses, CheckAlertsData, CheckAlertsErrors, CheckAlertsResponses, ClearAllAlertsData, ClearAllAlertsErrors, ClearAllAlertsResponses, CreateAccountData, CreateAccountErrors, CreateAccountResponses, CreateBillData, CreateBillErrors, CreateBillResponses, CreateInvoiceData, CreateInvoiceErrors, CreateInvoiceResponses, CreateTransactionData, CreateTransactionErrors, CreateTransactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteBillData, DeleteBillErrors, DeleteBillResponses, DeleteInvoiceData, DeleteInvoiceErrors, DeleteInvoiceResponses, DeleteTransactionData, DeleteTransactionErrors, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryErrors, GetAccountSummaryResponses, GetApproveableTransactionsData, GetApproveableTransactionsResponses, GetBillsData, GetBillsResponses, GetBillSummaryData, GetBillSummaryResponses, GetCountsData, GetCountsErrors, GetCountsResponses, GetInvoiceData, GetInvoiceErrors, GetInvoiceResponses, GetMeData, GetMeErrors, GetMeResponses, GetMonitorLogsData, GetMonitorLogsErrors, GetMonitorLogsResponses, GetReportData, GetReportErrors, GetReportResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionSelectListData, GetTransactionSelectListResponses, GetTransactionsResponses, ListInvoiceRemindersData, ListInvoiceRemindersErrors, ListInvoiceRemindersResponses, ListInvoicesData, ListInvoicesResponses, LoginData, LoginErrors, LoginResponses, MarkActivityLogAsReadData, MarkActivityLogAsReadErrors, MarkActivityLogAsReadResponses, MarkAlertAsReadData, MarkAlertAsReadErrors, MarkAlertAsReadResponses, MarkAllActivityLogsAsReadData, MarkAllActivityLogsAsReadErrors, MarkAllActivityLogsAsReadResponses, MarkAllAlertsAsReadData, MarkAllAlertsAsReadErrors, MarkAllAlertsAsReadResponses, MarkBillAsPaidData, MarkBillAsPaidErrors, MarkBillAsPaidResponses, MarkBillAsUnpaidData, MarkBillAsUnpaidErrors, MarkBillAsUnpaidResponses, MarkInvoiceAsPaidData, MarkInvoiceAsPaidErrors, MarkInvoiceAsPaidResponses, MarkInvoiceAsUnpaidData, MarkInvoiceAsUnpaidErrors, MarkInvoiceAsUnpaidResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, SendPaymentReminderData, SendPaymentReminderErrors, SendPaymentReminderResponses, UpdateAccountData, UpdateAccountErrors, UpdateAccountResponses, UpdateBillData, UpdateBillErrors, UpdateBillResponses, UpdateInvoiceData, UpdateInvoiceErrors, UpdateInvoiceResponses, UpdateInvoiceStatusData, UpdateInvoiceStatusErrors, UpdateInvoiceStatusResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -86,7 +86,7 @@ export const getBills = <ThrowOnError extends boolean = false>(options?: Options
  * Create Bill
  */
 export const createBill = <ThrowOnError extends boolean = false>(options: Options<CreateBillData, ThrowOnError>) => {
-    return (options.client ?? client).post<CreateBillResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).post<CreateBillResponses, CreateBillErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -124,7 +124,7 @@ export const getBillSummary = <ThrowOnError extends boolean = false>(options?: O
  * Mark Paid
  */
 export const markBillAsPaid = <ThrowOnError extends boolean = false>(options: Options<MarkBillAsPaidData, ThrowOnError>) => {
-    return (options.client ?? client).post<MarkBillAsPaidResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).post<MarkBillAsPaidResponses, MarkBillAsPaidErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -145,7 +145,7 @@ export const markBillAsPaid = <ThrowOnError extends boolean = false>(options: Op
  * Delete Bill
  */
 export const deleteBill = <ThrowOnError extends boolean = false>(options: Options<DeleteBillData, ThrowOnError>) => {
-    return (options.client ?? client).delete<DeleteBillResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).delete<DeleteBillResponses, DeleteBillErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -162,7 +162,7 @@ export const deleteBill = <ThrowOnError extends boolean = false>(options: Option
  * Update Bill
  */
 export const updateBill = <ThrowOnError extends boolean = false>(options: Options<UpdateBillData, ThrowOnError>) => {
-    return (options.client ?? client).put<UpdateBillResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).put<UpdateBillResponses, UpdateBillErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -183,7 +183,7 @@ export const updateBill = <ThrowOnError extends boolean = false>(options: Option
  * Mark Unpaid
  */
 export const markBillAsUnpaid = <ThrowOnError extends boolean = false>(options: Options<MarkBillAsUnpaidData, ThrowOnError>) => {
-    return (options.client ?? client).put<MarkBillAsUnpaidResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).put<MarkBillAsUnpaidResponses, MarkBillAsUnpaidErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -217,7 +217,7 @@ export const getTransactions = <ThrowOnError extends boolean = false>(options?: 
  * Create Transaction
  */
 export const createTransaction = <ThrowOnError extends boolean = false>(options: Options<CreateTransactionData, ThrowOnError>) => {
-    return (options.client ?? client).post<CreateTransactionResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).post<CreateTransactionResponses, CreateTransactionErrors, ThrowOnError>({
         ...formDataBodySerializer,
         responseType: 'json',
         security: [
@@ -239,7 +239,7 @@ export const createTransaction = <ThrowOnError extends boolean = false>(options:
  * Get Report
  */
 export const getReport = <ThrowOnError extends boolean = false>(options: Options<GetReportData, ThrowOnError>) => {
-    return (options.client ?? client).get<GetReportResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).get<GetReportResponses, GetReportErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -290,7 +290,7 @@ export const getTransactionSelectList = <ThrowOnError extends boolean = false>(o
  * Delete Transaction
  */
 export const deleteTransaction = <ThrowOnError extends boolean = false>(options: Options<DeleteTransactionData, ThrowOnError>) => {
-    return (options.client ?? client).delete<DeleteTransactionResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).delete<DeleteTransactionResponses, DeleteTransactionErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -307,7 +307,7 @@ export const deleteTransaction = <ThrowOnError extends boolean = false>(options:
  * Update Transaction
  */
 export const updateTransaction = <ThrowOnError extends boolean = false>(options: Options<UpdateTransactionData, ThrowOnError>) => {
-    return (options.client ?? client).put<UpdateTransactionResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).put<UpdateTransactionResponses, UpdateTransactionErrors, ThrowOnError>({
         ...formDataBodySerializer,
         responseType: 'json',
         security: [
@@ -329,7 +329,7 @@ export const updateTransaction = <ThrowOnError extends boolean = false>(options:
  * Approve Transaction
  */
 export const approveTransaction = <ThrowOnError extends boolean = false>(options: Options<ApproveTransactionData, ThrowOnError>) => {
-    return (options.client ?? client).post<ApproveTransactionResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).post<ApproveTransactionResponses, ApproveTransactionErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -367,7 +367,7 @@ export const getAccount = <ThrowOnError extends boolean = false>(options?: Optio
  * Create Account
  */
 export const createAccount = <ThrowOnError extends boolean = false>(options: Options<CreateAccountData, ThrowOnError>) => {
-    return (options.client ?? client).post<CreateAccountResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).post<CreateAccountResponses, CreateAccountErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -405,7 +405,7 @@ export const getSelectAccount = <ThrowOnError extends boolean = false>(options?:
  * Account Summary
  */
 export const getAccountSummary = <ThrowOnError extends boolean = false>(options?: Options<GetAccountSummaryData, ThrowOnError>) => {
-    return (options?.client ?? client).get<GetAccountSummaryResponses, unknown, ThrowOnError>({
+    return (options?.client ?? client).get<GetAccountSummaryResponses, GetAccountSummaryErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -422,7 +422,7 @@ export const getAccountSummary = <ThrowOnError extends boolean = false>(options?
  * Delete Account
  */
 export const deleteAccount = <ThrowOnError extends boolean = false>(options: Options<DeleteAccountData, ThrowOnError>) => {
-    return (options.client ?? client).delete<DeleteAccountResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).delete<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -439,7 +439,7 @@ export const deleteAccount = <ThrowOnError extends boolean = false>(options: Opt
  * Update Account
  */
 export const updateAccount = <ThrowOnError extends boolean = false>(options: Options<UpdateAccountData, ThrowOnError>) => {
-    return (options.client ?? client).put<UpdateAccountResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).put<UpdateAccountResponses, UpdateAccountErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -477,7 +477,7 @@ export const listInvoices = <ThrowOnError extends boolean = false>(options?: Opt
  * Create Invoice
  */
 export const createInvoice = <ThrowOnError extends boolean = false>(options: Options<CreateInvoiceData, ThrowOnError>) => {
-    return (options.client ?? client).post<CreateInvoiceResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).post<CreateInvoiceResponses, CreateInvoiceErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -498,7 +498,8 @@ export const createInvoice = <ThrowOnError extends boolean = false>(options: Opt
  * Delete Invoice
  */
 export const deleteInvoice = <ThrowOnError extends boolean = false>(options: Options<DeleteInvoiceData, ThrowOnError>) => {
-    return (options.client ?? client).delete<DeleteInvoiceResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).delete<DeleteInvoiceResponses, DeleteInvoiceErrors, ThrowOnError>({
+        responseType: 'json',
         security: [
             {
                 scheme: 'bearer',
@@ -514,7 +515,7 @@ export const deleteInvoice = <ThrowOnError extends boolean = false>(options: Opt
  * Get Invoice
  */
 export const getInvoice = <ThrowOnError extends boolean = false>(options: Options<GetInvoiceData, ThrowOnError>) => {
-    return (options.client ?? client).get<GetInvoiceResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).get<GetInvoiceResponses, GetInvoiceErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -531,7 +532,7 @@ export const getInvoice = <ThrowOnError extends boolean = false>(options: Option
  * Update Invoice
  */
 export const updateInvoice = <ThrowOnError extends boolean = false>(options: Options<UpdateInvoiceData, ThrowOnError>) => {
-    return (options.client ?? client).put<UpdateInvoiceResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).put<UpdateInvoiceResponses, UpdateInvoiceErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -552,7 +553,7 @@ export const updateInvoice = <ThrowOnError extends boolean = false>(options: Opt
  * Mark Invoice As Paid
  */
 export const markInvoiceAsPaid = <ThrowOnError extends boolean = false>(options: Options<MarkInvoiceAsPaidData, ThrowOnError>) => {
-    return (options.client ?? client).post<MarkInvoiceAsPaidResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).post<MarkInvoiceAsPaidResponses, MarkInvoiceAsPaidErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -573,7 +574,7 @@ export const markInvoiceAsPaid = <ThrowOnError extends boolean = false>(options:
  * Mark Invoice As Unpaid
  */
 export const markInvoiceAsUnpaid = <ThrowOnError extends boolean = false>(options: Options<MarkInvoiceAsUnpaidData, ThrowOnError>) => {
-    return (options.client ?? client).patch<MarkInvoiceAsUnpaidResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).patch<MarkInvoiceAsUnpaidResponses, MarkInvoiceAsUnpaidErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -590,7 +591,7 @@ export const markInvoiceAsUnpaid = <ThrowOnError extends boolean = false>(option
  * Send Payment Reminder
  */
 export const sendPaymentReminder = <ThrowOnError extends boolean = false>(options: Options<SendPaymentReminderData, ThrowOnError>) => {
-    return (options.client ?? client).post<SendPaymentReminderResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).post<SendPaymentReminderResponses, SendPaymentReminderErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -611,7 +612,7 @@ export const sendPaymentReminder = <ThrowOnError extends boolean = false>(option
  * Update Status
  */
 export const updateInvoiceStatus = <ThrowOnError extends boolean = false>(options: Options<UpdateInvoiceStatusData, ThrowOnError>) => {
-    return (options.client ?? client).patch<UpdateInvoiceStatusResponses, unknown, ThrowOnError>({
+    return (options.client ?? client).patch<UpdateInvoiceStatusResponses, UpdateInvoiceStatusErrors, ThrowOnError>({
         responseType: 'json',
         security: [
             {
@@ -620,6 +621,161 @@ export const updateInvoiceStatus = <ThrowOnError extends boolean = false>(option
             }
         ],
         url: '/api/invoice/{invoice_id}/status',
+        ...options
+    });
+};
+
+/**
+ * List Invoice Reminders
+ */
+export const listInvoiceReminders = <ThrowOnError extends boolean = false>(options: Options<ListInvoiceRemindersData, ThrowOnError>) => {
+    return (options.client ?? client).get<ListInvoiceRemindersResponses, ListInvoiceRemindersErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/invoice/{invoice_id}/reminders',
+        ...options
+    });
+};
+
+/**
+ * Check Alerts
+ */
+export const checkAlerts = <ThrowOnError extends boolean = false>(options?: Options<CheckAlertsData, ThrowOnError>) => {
+    return (options?.client ?? client).post<CheckAlertsResponses, CheckAlertsErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/monitor/check-alerts',
+        ...options
+    });
+};
+
+/**
+ * Get Monitor Logs
+ */
+export const getMonitorLogs = <ThrowOnError extends boolean = false>(options?: Options<GetMonitorLogsData, ThrowOnError>) => {
+    return (options?.client ?? client).get<GetMonitorLogsResponses, GetMonitorLogsErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/monitor/',
+        ...options
+    });
+};
+
+/**
+ * Mark All Alerts As Read
+ */
+export const markAllAlertsAsRead = <ThrowOnError extends boolean = false>(options?: Options<MarkAllAlertsAsReadData, ThrowOnError>) => {
+    return (options?.client ?? client).put<MarkAllAlertsAsReadResponses, MarkAllAlertsAsReadErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/monitor/mark-all-alerts-as-read',
+        ...options
+    });
+};
+
+/**
+ * Mark All Activity Logs As Read
+ */
+export const markAllActivityLogsAsRead = <ThrowOnError extends boolean = false>(options?: Options<MarkAllActivityLogsAsReadData, ThrowOnError>) => {
+    return (options?.client ?? client).put<MarkAllActivityLogsAsReadResponses, MarkAllActivityLogsAsReadErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/monitor/mark-all-activity-logs-as-read',
+        ...options
+    });
+};
+
+/**
+ * Mark Alert As Read
+ */
+export const markAlertAsRead = <ThrowOnError extends boolean = false>(options: Options<MarkAlertAsReadData, ThrowOnError>) => {
+    return (options.client ?? client).put<MarkAlertAsReadResponses, MarkAlertAsReadErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/monitor/alert/{alert_id}',
+        ...options
+    });
+};
+
+/**
+ * Mark Activity Log As Read
+ */
+export const markActivityLogAsRead = <ThrowOnError extends boolean = false>(options: Options<MarkActivityLogAsReadData, ThrowOnError>) => {
+    return (options.client ?? client).put<MarkActivityLogAsReadResponses, MarkActivityLogAsReadErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/monitor/activity-log/{activity_log_id}',
+        ...options
+    });
+};
+
+/**
+ * Clear All Alerts
+ */
+export const clearAllAlerts = <ThrowOnError extends boolean = false>(options?: Options<ClearAllAlertsData, ThrowOnError>) => {
+    return (options?.client ?? client).delete<ClearAllAlertsResponses, ClearAllAlertsErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/monitor/clear-all-alerts',
+        ...options
+    });
+};
+
+/**
+ * Get Counts
+ *
+ * Get counts for sidebar items.
+ */
+export const getCounts = <ThrowOnError extends boolean = false>(options?: Options<GetCountsData, ThrowOnError>) => {
+    return (options?.client ?? client).get<GetCountsResponses, GetCountsErrors, ThrowOnError>({
+        responseType: 'json',
+        security: [
+            {
+                scheme: 'bearer',
+                type: 'http'
+            }
+        ],
+        url: '/api/counts',
         ...options
     });
 };

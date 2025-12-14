@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from .models import ActivityLog,Alert
+from .models import ActivityLog,Alert, SeverityChoices
 
 # Create your views here.
 
@@ -15,7 +15,7 @@ def log_activity(action, entity, entity_id, user=None, is_success=True, details=
     )
 
 
-def create_alert(message, severity='info', user=None):
+def create_alert(message, severity=SeverityChoices.INFO, user=None):
     Alert.objects.create(
         user=user,
         message=message,

@@ -1,6 +1,8 @@
 from typing import List,Optional
 from ninja import Schema,ModelSchema
 from datetime import date,datetime
+
+from security.schema import UserSchema
 from .models import BillStatus,InvoiceStatus
 from django.db.models import Q
 from decimal import Decimal
@@ -104,11 +106,23 @@ class InvoiceItemInput(Schema):
         return self.quantity * self.rate
     
 class InvoiceReminderInfo(Schema):
+    message: Optional[str] = None
+
+class InvoiceReminderOutSchema(Schema):
+    id: int
+    invoice_id: int
+    sent_to: str
     message: str
+    sent_at: datetime
+    sent_by: Optional[UserSchema] = None
+
+    class Config:
+        from_attributes = True
 
 class InvoiceCreateSchema(Schema):
     invoice_number: str
     customer_name: str
+    email: Optional[str] = None
     issue_date: date
     due_date: date
     items: List[InvoiceItemInput]
@@ -118,6 +132,7 @@ class InvoiceCreateSchema(Schema):
 
 class InvoiceUpdateSchema(Schema):
     customer_name: Optional[str] = None
+    email: Optional[str] = None
     issue_date: Optional[date] = None
     due_date: Optional[date] = None
     items: Optional[List[InvoiceItemInput]] = None
@@ -130,6 +145,7 @@ class InvoiceOutSchema(Schema):
     id: int
     invoice_number: str
     customer_name: str
+    email: Optional[str] = None
     issue_date: date
     due_date: date
     items: List[InvoiceItemSchema]

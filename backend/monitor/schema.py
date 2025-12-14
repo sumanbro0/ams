@@ -1,4 +1,6 @@
 
+from datetime import datetime
+from typing import Optional
 from ninja import Schema
 from .models import SeverityChoices
 from security.schema import UserSchema
@@ -9,8 +11,8 @@ class AlertSchema(Schema):
     message: str
     severity: SeverityChoices
     is_read: bool
-    created_at: str
-    user:UserSchema | None = None
+    created_at: datetime
+    user:Optional[UserSchema] = None
 
     class Config:
         from_attributes = True
@@ -21,9 +23,10 @@ class ActivityLogSchema(Schema):
     entity: str
     entity_id: str
     is_success: bool
+    is_read: bool
     details: str
-    created_at: str
-    user:UserSchema | None = None
+    created_at: datetime
+    user:Optional[UserSchema] = None
 
     class Config:
         from_attributes = True

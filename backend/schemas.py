@@ -13,6 +13,8 @@ class FileSchema(Schema):
     id: int
     url: str
 
+class ForbiddenSchema(Schema):
+    detail: str
 
 class IdSchema(Schema):
     id: int

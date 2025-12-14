@@ -1,0 +1,11 @@
+[2025-12-14T01:16:47.451Z] Error: Request failed with status 200: 
+Stack:
+Error: Request failed with status 200: 
+    at s (file:///E:/working/ams/frontend/node_modules/.pnpm/@hey-api+openapi-ts@0.87.4_typescript@5.9.3/node_modules/@hey-api/openapi-ts/dist/src-D4L_i8zt.js:1:12641)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async Promise.all (index 0)
+    at async G (file:///E:/working/ams/frontend/node_modules/.pnpm/@hey-api+openapi-ts@0.87.4_typescript@5.9.3/node_modules/@hey-api/openapi-ts/dist/src-D4L_i8zt.js:1:12748)
+    at async file:///E:/working/ams/frontend/node_modules/.pnpm/@hey-api+openapi-ts@0.87.4_typescript@5.9.3/node_modules/@hey-api/openapi-ts/dist/src-D4L_i8zt.js:10:2578
+    at async Promise.all (index 0)
+    at async te (file:///E:/working/ams/frontend/node_modules/.pnpm/@hey-api+openapi-ts@0.87.4_typescript@5.9.3/node_modules/@hey-api/openapi-ts/dist/src-D4L_i8zt.js:10:2525)
+    at async file:///E:/working/ams/frontend/node_modules/.pnpm/@hey-api+openapi-ts@0.87.4_typescript@5.9.3/node_modules/@hey-api/openapi-ts/dist/run.js:2:1654

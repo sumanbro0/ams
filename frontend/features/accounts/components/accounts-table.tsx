@@ -23,6 +23,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { AccountReadSchema } from "@/client";
 import { useDeleteAccountMutation, useUpdateAccountMutation } from "../use-api";
 import { toast } from "sonner";
+import { usePermissionCheck } from "@/hooks/use-permissions";
 
 export type AccountsTableProps = {
   accounts: AccountReadSchema[];
@@ -30,6 +31,9 @@ export type AccountsTableProps = {
 };
 
 export function AccountsTable({ accounts, onEdit }: AccountsTableProps) {
+  const { hasPermission } = usePermissionCheck();
+  const canEdit = hasPermission("account.change_account") || hasPermission("change_account");
+  const canDelete = hasPermission("account.delete_account") || hasPermission("delete_account");
   const hasResults = accounts.length > 0;
   const deleteMutation = useDeleteAccountMutation();
   const updateMutation = useUpdateAccountMutation();
@@ -185,33 +189,41 @@ export function AccountsTable({ accounts, onEdit }: AccountsTableProps) {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => onEdit(account)}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleToggleAccountStatus(account)}
-                        >
-                          {account.is_active ? (
-                            <>
-                              <PowerOff className="mr-2 h-4 w-4" />
-                              Deactivate
-                            </>
-                          ) : (
-                            <>
-                              <Power className="mr-2 h-4 w-4" />
-                              Activate
-                            </>
-                          )}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => handleDeleteAccount(account.id)}
-                          className="text-destructive focus:text-destructive"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
+                        {canEdit && (
+                          <>
+                            <DropdownMenuItem onClick={() => onEdit(account)}>
+                              <Pencil className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleToggleAccountStatus(account)}
+                            >
+                              {account.is_active ? (
+                                <>
+                                  <PowerOff className="mr-2 h-4 w-4" />
+                                  Deactivate
+                                </>
+                              ) : (
+                                <>
+                                  <Power className="mr-2 h-4 w-4" />
+                                  Activate
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                        {canDelete && (
+                          <>
+                            {canEdit && <DropdownMenuSeparator />}
+                            <DropdownMenuItem
+                              onClick={() => handleDeleteAccount(account.id)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

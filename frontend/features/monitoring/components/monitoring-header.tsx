@@ -1,6 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { useCheckAlerts } from "../use-api";
+import { Spinner } from "@/components/ui/spinner";
+
 export function MonitoringHeader() {
+  const checkAlertsMutation = useCheckAlerts();
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
       <div>
@@ -9,6 +14,12 @@ export function MonitoringHeader() {
           Track system activity and manage alerts
         </p>
       </div>
+      <Button
+        onClick={() => checkAlertsMutation.mutate()}
+        disabled={checkAlertsMutation.isPending}
+      >
+        {checkAlertsMutation.isPending ? <Spinner /> : "Check Alerts"}
+      </Button>
     </div>
   );
 }

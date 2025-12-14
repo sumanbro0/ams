@@ -34,6 +34,7 @@ export function InvoiceForm({
     defaultValues: {
       invoice_number: `INV-${Date.now().toString().slice(-6)}`,
       customer_name: "",
+      email: "",
       note: "",
       tax_rate: 10,
       discount: 0,
@@ -49,6 +50,7 @@ export function InvoiceForm({
       reset({
         invoice_number: invoice.invoice_number,
         customer_name: invoice.customer_name,
+        email: invoice.email || "",
         note: invoice.note || "",
         tax_rate: Number(invoice.tax_rate),
         discount: Number(invoice.discount),
@@ -65,6 +67,7 @@ export function InvoiceForm({
       reset({
         invoice_number: `INV-${Date.now().toString().slice(-6)}`,
         customer_name: "",
+        email: "",
         note: "",
         tax_rate: 10,
         discount: 0,
@@ -79,6 +82,7 @@ export function InvoiceForm({
     const baseData = {
       invoice_number: data.invoice_number,
       customer_name: data.customer_name,
+      email: data.email || undefined,
       issue_date: data.issue_date.split("T")[0],
       due_date: data.due_date.split("T")[0],
       note: data.note,

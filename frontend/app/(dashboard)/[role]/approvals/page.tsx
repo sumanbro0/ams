@@ -24,6 +24,7 @@ import { ApprovalConfirmationDialog } from "@/features/approvals/components/appr
 import { RejectionConfirmationDialog } from "@/features/approvals/components/rejection-confirmation-dialog";
 import { TransactionDetailsDialog } from "@/features/approvals/components/transaction-details-dialog";
 import {
+  useApprovalsPusher,
   useGetApproveableTransactionsSuspense,
   useReviewApproveableTransactionsMutations,
 } from "@/features/approvals/use-api";
@@ -92,6 +93,8 @@ function ApprovalsDataSection({
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const hasNext = page < totalPages;
   const hasPrev = page > 1;
+  // Pusher hooks
+  useApprovalsPusher();
 
   return (
     <div className="space-y-4">

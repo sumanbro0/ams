@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function MonitoringLoading() {
   return (
     <div className="min-h-screen bg-background p-6">
-      <div className="mx-auto max-w-7xl space-y-6">
+      <div className=" space-y-6">
         <div>
           <Skeleton className="h-9 w-48" />
           <Skeleton className="mt-2 h-5 w-96" />

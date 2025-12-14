@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
-
+from django.utils import timezone
 # Create your models here.
 
 class SeverityChoices(models.TextChoices):
@@ -31,6 +31,9 @@ class ActivityLog(models.Model):
     entity_id = models.CharField(max_length=100)
     is_success = models.BooleanField(default=True)  
     details = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
 
     def __str__(self):
         return f"{self.timestamp} - {self.user.first_name} {self.user.last_name} - {self.action} - {self.entity}({self.entity_id})"

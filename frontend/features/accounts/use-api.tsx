@@ -12,7 +12,15 @@ import {
   getSelectAccount,
   updateAccount,
 } from "@/client";
-import type { AccountSchema, AccountTypeChoices } from "@/client";
+import type {
+  AccountSchema,
+  AccountTypeChoices,
+  PagedAccountReadSchema,
+  AccountReadSchema,
+} from "@/client";
+import { getErrorMessage } from "@/lib/error-handler";
+import { toast } from "sonner";
+import { usePusherChannel, usePusherEvent } from "@/hooks/use-pusher";
 
 export const useGetAccountsQuery = ({
   account_type,
@@ -91,10 +99,14 @@ export const useSummaryQuery = () => {
 export const useCreateAccountMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (account: AccountSchema) => {
+    mutationFn: async (account: Omit<AccountSchema, "balance">) => {
       const response = await createAccount({
-        body: account,
+        body: { ...account, balance: account.opening_balance },
       });
+      if (response.error) {
+        console.error(response.error);
+        throw new Error(getErrorMessage(response.error));
+      }
 
       return response.data;
     },
@@ -108,6 +120,9 @@ export const useCreateAccountMutation = () => {
       queryClient.invalidateQueries({
         queryKey: ["summary"],
       });
+    },
+    onError: (error) => {
+      toast.error(error.message);
     },
   });
 };
@@ -129,6 +144,10 @@ export const useUpdateAccountMutation = () => {
           is_active: account.is_active,
         },
       });
+      if (response.error) {
+        console.error(response.error);
+        throw new Error(getErrorMessage(response.error));
+      }
 
       return response.data;
     },
@@ -142,6 +161,9 @@ export const useUpdateAccountMutation = () => {
       queryClient.invalidateQueries({
         queryKey: ["summary"],
       });
+    },
+    onError: (error) => {
+      toast.error(error.message);
     },
   });
 };
@@ -171,3 +193,92 @@ export const useDeleteAccountMutation = () => {
     },
   });
 };
+
+export function useAccountsPusher() {
+  const queryClient = useQueryClient();
+  const channel = usePusherChannel("accounts");
+
+  usePusherEvent<{ data: AccountReadSchema }>(
+    channel,
+    "account.created",
+    (payload) => {
+      const newAccount = payload.data;
+
+      queryClient.setQueriesData<PagedAccountReadSchema | null>(
+        { queryKey: ["accounts"] },
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            items: [newAccount, ...oldData.items],
+            count: oldData.count + 1,
+          };
+        }
+      );
+    }
+  );
+
+  usePusherEvent<{ data: AccountReadSchema }>(
+    channel,
+    "account.updated",
+    (payload) => {
+      const updatedAccount = payload.data;
+
+      queryClient.setQueriesData<PagedAccountReadSchema | null>(
+        { queryKey: ["accounts"] },
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            items: oldData.items.map((item) =>
+              item.id === updatedAccount.id ? updatedAccount : item
+            ),
+          };
+        }
+      );
+    }
+  );
+
+  usePusherEvent<{ data: AccountReadSchema }>(
+    channel,
+    "account.balance_updated",
+    (payload) => {
+      const updatedAccount = payload.data;
+
+      queryClient.setQueriesData<PagedAccountReadSchema | null>(
+        { queryKey: ["accounts"] },
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            items: oldData.items.map((item) =>
+              item.id === updatedAccount.id ? updatedAccount : item
+            ),
+          };
+        }
+      );
+
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    }
+  );
+
+  usePusherEvent<{ data: { id: number } }>(
+    channel,
+    "account.deleted",
+    (payload) => {
+      const deletedId = payload.data.id;
+
+      queryClient.setQueriesData<PagedAccountReadSchema | null>(
+        { queryKey: ["accounts"] },
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            items: oldData.items.filter((item) => item.id !== deletedId),
+            count: Math.max(0, oldData.count - 1),
+          };
+        }
+      );
+    }
+  );
+}

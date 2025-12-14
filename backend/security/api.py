@@ -5,7 +5,7 @@ from django.contrib.auth import authenticate
 
 from .schema import LoginSchema,TokenSchema,RefreshSchema,UserSchema
 from utils.auth import JWTAuth
-from schemas import ErrorSchema
+from schemas import ErrorSchema, ForbiddenSchema
 from monitor.utils import (
     log_auth_activity,
     create_security_alert
@@ -52,7 +52,14 @@ def obtain_token(request, payload: LoginSchema):
             is_success=True
         )
         
-        return TokenSchema(access=str(refresh.access_token), refresh=str(refresh))
+        # Get user permissions (full format: app.permission_codename)
+        permissions = list(user.get_all_permissions())
+        
+        return TokenSchema(
+            access=str(refresh.access_token), 
+            refresh=str(refresh),
+            permissions=permissions
+        )
     except Exception as e:
         # Log failed login due to exception
         log_auth_activity(
@@ -94,6 +101,20 @@ def refresh_token(request, payload: RefreshSchema):
 @router.get("/me", auth=JWTAuth(),operation_id="get_me",response={200: UserSchema,401: ErrorSchema})
 def my_endpoint(request):
     try:
-        return request.user
+        user = request.user
+        # Get user permissions (full format: app.permission_codename)
+        permissions = list(user.get_all_permissions())
+        
+        # Create user schema with permissions
+        user_data = {
+            'id': user.id,
+            'username': user.username,
+            'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'userprofile': user.userprofile if hasattr(user, 'userprofile') else None,
+            'permissions': permissions
+        }
+        return UserSchema(**user_data)
     except:
         return 401, ErrorSchema(detail="Invalid Token")

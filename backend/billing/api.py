@@ -5,8 +5,8 @@ from django.db.models import Sum,Q,Case,When,IntegerField
 from datetime import date
 from .models import Bill,PaymentDetails
 from .schema import BillSchema,BillCreateSchema,BillUpdateSchema,BillFilter,BillSummarySchema,PaymentDetailsInputSchema
-from schemas import IdSchema,SuccessSchema
-from utils.auth import JWTAuth
+from schemas import IdSchema,SuccessSchema,ForbiddenSchema
+from utils.auth import JWTAuth, check_permission
 from monitor.utils import (
     log_bill_activity,
     create_failed_operation_alert
@@ -18,6 +18,9 @@ router = Router(auth=JWTAuth(), tags=["bills"])
 @router.get("/",response=list[BillSchema],operation_id="get_bills")
 @paginate(PageNumberPagination)
 def bill(request,filters:Query[BillFilter]):
+    permission_check = check_permission(request.user, 'billing.view_bill')
+    if permission_check:
+        return permission_check
     try:
         return filters.filter(Bill.objects.all().order_by('-updated_at','-created_at'))
     except Exception as e:
@@ -25,6 +28,9 @@ def bill(request,filters:Query[BillFilter]):
     
 @router.get("/summary",response=BillSummarySchema,operation_id="get_bill_summary")
 def bill(request):
+    permission_check = check_permission(request.user, 'billing.view_bill')
+    if permission_check:
+        return permission_check
     try:
         summary=Bill.objects.aggregate(
             total_unpaid=Sum('amount',filter=Q(status='unpaid')),
@@ -49,8 +55,11 @@ def bill(request):
         raise HttpError(400,f"Bill summary retrieval failed: {str(e)}")
 
 
-@router.post("/",response={200:SuccessSchema[IdSchema]},operation_id="create_bill")
+@router.post("/",response={200:SuccessSchema[IdSchema], 403: ForbiddenSchema},operation_id="create_bill")
 def create_bill(request,data:BillCreateSchema):
+    permission_check = check_permission(request.user, 'billing.add_bill')
+    if permission_check:
+        return permission_check
     try:
         bill=Bill.objects.create(**data.dict())
         
@@ -72,8 +81,11 @@ def create_bill(request,data:BillCreateSchema):
         )
         raise HttpError(400,f"Bill creation failed: {str(e)}")
     
-@router.post("/{id}/mark-paid",response={200:SuccessSchema[IdSchema]},operation_id="mark_bill_as_paid")
+@router.post("/{id}/mark-paid",response={200:SuccessSchema[IdSchema], 403: ForbiddenSchema},operation_id="mark_bill_as_paid")
 def mark_paid(request,id:int,data:PaymentDetailsInputSchema):
+    permission_check = check_permission(request.user, 'billing.change_bill')
+    if permission_check:
+        return permission_check
     try:
         bill=Bill.objects.get(id=id)
         bill.status='paid'
@@ -104,8 +116,11 @@ def mark_paid(request,id:int,data:PaymentDetailsInputSchema):
 
 
 
-@router.put("/{id}",response={200:SuccessSchema[IdSchema]},operation_id="update_bill")
+@router.put("/{id}",response={200:SuccessSchema[IdSchema], 403: ForbiddenSchema},operation_id="update_bill")
 def update_bill(request,id:int,data:BillUpdateSchema):
+    permission_check = check_permission(request.user, 'billing.change_bill')
+    if permission_check:
+        return permission_check
     try:
         bill=Bill.objects.get(id=id)
         for key,value in data.dict(exclude_unset=True).items():
@@ -134,8 +149,11 @@ def update_bill(request,id:int,data:BillUpdateSchema):
         )
         raise HttpError(400,f"Bill update failed: {str(e)}")
 
-@router.put("/{id}/mark-unpaid",response={200:SuccessSchema[IdSchema]},operation_id="mark_bill_as_unpaid")
+@router.put("/{id}/mark-unpaid",response={200:SuccessSchema[IdSchema], 403: ForbiddenSchema},operation_id="mark_bill_as_unpaid")
 def mark_unpaid(request,id:int):
+    permission_check = check_permission(request.user, 'billing.change_bill')
+    if permission_check:
+        return permission_check
     try:
         bill=Bill.objects.get(id=id)
         bill.status='unpaid'
@@ -167,8 +185,11 @@ def mark_unpaid(request,id:int):
 
 
 
-@router.delete("/{id}",response={200:SuccessSchema[IdSchema]},operation_id="delete_bill")
+@router.delete("/{id}",response={200:SuccessSchema[IdSchema], 403: ForbiddenSchema},operation_id="delete_bill")
 def delete_bill(request,id:int):
+    permission_check = check_permission(request.user, 'billing.delete_bill')
+    if permission_check:
+        return permission_check
     try:
         bill=Bill.objects.get(id=id)
         

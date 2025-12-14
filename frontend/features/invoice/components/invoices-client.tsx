@@ -7,12 +7,14 @@ import { InvoicesTable } from "./invoices-table";
 import { InvoiceModal } from "./invoice-modal";
 import { SendReminderModal } from "./send-reminder-modal";
 import { MarkInvoiceAsPaidDialog } from "./mark-invoice-paid-dialog";
+import { PastInvoicesModal } from "./past-invoices-modal";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   useGetInvoicesSuspense,
   useDeleteInvoiceMutation,
   useChangeInvoiceStatusMutation,
   useSendReminderMutation,
+  useInvoicesPusher,
 } from "../use-api";
 import type { InvoiceOutSchema, InvoiceStatus } from "@/client";
 import { InvoiceTableSkeleton } from "./invoice-skeletion";
@@ -76,6 +78,7 @@ export function InvoicesClient() {
   const [isMarkAsPaidOpen, setIsMarkAsPaidOpen] = useState(false);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isPastInvoicesModalOpen, setIsPastInvoicesModalOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] =
     useState<InvoiceOutSchema | null>(null);
 
@@ -128,6 +131,8 @@ export function InvoicesClient() {
     setIsDeleteDialogOpen(true);
   }, []);
 
+  useInvoicesPusher();
+
   const handleConfirmCancel = useCallback(() => {
     if (selectedInvoice) {
       statusMutation.mutate(
@@ -164,9 +169,22 @@ export function InvoicesClient() {
   const hasChanges = !areFiltersEqual(draftFilters, appliedFilters);
   const hasAppliedFilters = !areFiltersEqual(appliedFilters, DEFAULT_FILTERS);
 
+  const handleViewPastInvoices = useCallback(() => {
+    setIsPastInvoicesModalOpen(true);
+  }, []);
+
+  const handleEditFromPastModal = useCallback((invoice: InvoiceOutSchema) => {
+    setSelectedInvoice(invoice);
+    setIsPastInvoicesModalOpen(false);
+    setIsModalOpen(true);
+  }, []);
+
   return (
     <div className="space-y-4 pt-6 md:p-8">
-      <InvoicesHeader onAddInvoice={handleAddInvoice} />
+      <InvoicesHeader
+        onAddInvoice={handleAddInvoice}
+        onViewPastInvoices={handleViewPastInvoices}
+      />
       <div className="space-y-6 rounded-xl border bg-card p-6 shadow-sm">
         <InvoicesFilters
           filters={draftFilters}
@@ -229,6 +247,12 @@ export function InvoicesClient() {
         cancelText="Go Back"
         onConfirm={handleConfirmDelete}
         variant="destructive"
+      />
+
+      <PastInvoicesModal
+        open={isPastInvoicesModalOpen}
+        onOpenChange={setIsPastInvoicesModalOpen}
+        onEditInvoice={handleEditFromPastModal}
       />
     </div>
   );

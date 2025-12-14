@@ -9,6 +9,8 @@ import {
   getBillSummary,
   markBillAsUnpaid,
   markBillAsPaid,
+  type PagedBillReadSchema,
+  type BillSchema,
 } from "@/client";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -17,6 +19,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { usePusherChannel, usePusherEvent } from "@/hooks/use-pusher";
 
 export function useGetBillsQuery(
   filters: BillFilter,
@@ -152,5 +155,69 @@ export function useDeleteBillMutation() {
       queryClient.invalidateQueries({ queryKey: ["bills"] });
       queryClient.invalidateQueries({ queryKey: ["bill-summary"] });
     },
+  });
+}
+
+// Pusher hooks for realtime updates
+export function useBillsPusher() {
+  const queryClient = useQueryClient();
+  const channel = usePusherChannel("bills");
+
+  usePusherEvent<{ data: BillSchema }>(channel, "bill.created", (payload) => {
+    const newBill = payload.data;
+    
+    queryClient.setQueriesData<{ data: PagedBillReadSchema }>(
+      { queryKey: ["bills"] },
+      (oldData) => {
+        if (!oldData?.data) return oldData;
+        return {
+          ...oldData,
+          data: {
+            ...oldData.data,
+            items: [newBill, ...oldData.data.items],
+            count: oldData.data.count + 1,
+          },
+        };
+      }
+    );
+  });
+
+  usePusherEvent<{ data: BillSchema }>(channel, "bill.updated", (payload) => {
+    const updatedBill = payload.data;
+    
+    queryClient.setQueriesData<{ data: PagedBillReadSchema }>(
+      { queryKey: ["bills"] },
+      (oldData) => {
+        if (!oldData?.data) return oldData;
+        return {
+          ...oldData,
+          data: {
+            ...oldData.data,
+            items: oldData.data.items.map((item) =>
+              item.id === updatedBill.id ? updatedBill : item
+            ),
+          },
+        };
+      }
+    );
+  });
+
+  usePusherEvent<{ data: { id: number } }>(channel, "bill.deleted", (payload) => {
+    const deletedId = payload.data.id;
+    
+    queryClient.setQueriesData<{ data: PagedBillReadSchema }>(
+      { queryKey: ["bills"] },
+      (oldData) => {
+        if (!oldData?.data) return oldData;
+        return {
+          ...oldData,
+          data: {
+            ...oldData.data,
+            items: oldData.data.items.filter((item) => item.id !== deletedId),
+            count: Math.max(0, oldData.data.count - 1),
+          },
+        };
+      }
+    );
   });
 }

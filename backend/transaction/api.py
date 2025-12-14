@@ -1,3 +1,4 @@
+from schemas import UuidSchema
 from datetime import date, timedelta
 from typing import Optional
 import uuid
@@ -8,8 +9,8 @@ from ninja.pagination import paginate,PageNumberPagination
 from .models import ApprovalInfo, Transaction,TransactionStatus, TransactionType
 from account.models import Account
 from .schema import ApproveableTransactionReadSchema, TransactionApproveSchema, TransactionReadSchema,TransactionWriteSchema,TransactionUpdateSchema,TransactionFilter,TransactionSelectListSchema,ReportSchema,AccountTransactionSummarySchema
-from schemas import UuidSchema,SuccessSchema
-from utils.auth import JWTAuth
+from schemas import UuidSchema,SuccessSchema,ForbiddenSchema
+from utils.auth import JWTAuth, check_if_any_permission, check_permission
 from utils.format import format_currency
 from .views import get_cash_flow_summary, get_first_row_stats, get_income_statements, get_key_metrics, get_last_6_months_trends
 from django.db import transaction as db_transaction
@@ -28,14 +29,20 @@ router = Router(auth=JWTAuth(), tags=["transactions"])
 @router.get("/",response=list[TransactionReadSchema],operation_id="get_transactions")
 @paginate(PageNumberPagination)
 def transaction(request,filters:Query[TransactionFilter]):
+    permission_check = check_permission(request.user, 'transaction.view_transaction')
+    if permission_check:
+        return permission_check
     try:
         return filters.filter(Transaction.objects.select_related("account","created_by").all().order_by('-updated_at','-created_at'))
     except Exception as e:
         raise HttpError(400,f"Transaction retrieval failed: {str(e)}")
     
 
-@router.get("/report", response={200: SuccessSchema[ReportSchema | None]}, operation_id="get_report")
+@router.get("/report", response={200: SuccessSchema[ReportSchema | None], 403: ForbiddenSchema}, operation_id="get_report")
 def get_report(request, date_from: date, date_to: date):
+    permission_check = check_permission(request.user, 'transaction.view_report')
+    if permission_check:
+        return permission_check
     try:        
         period_length = (date_to - date_from).days + 1
         
@@ -120,6 +127,9 @@ def get_report(request, date_from: date, date_to: date):
 @router.get("/approval/list",response=list[ApproveableTransactionReadSchema],operation_id="get_approveable_transactions")
 @paginate(PageNumberPagination)
 def get_approveable_transactions(request,filters:Query[TransactionFilter]):
+    permission_check = check_permission(request.user, 'transaction.view_transaction')
+    if permission_check:
+        return permission_check
     try:
         transactions=Transaction.objects.select_related('approval_info','created_by',"account").order_by('-updated_at','-created_at')
         transactions=filters.filter(transactions)
@@ -130,6 +140,9 @@ def get_approveable_transactions(request,filters:Query[TransactionFilter]):
 
 @router.get("/select-list",response=list[TransactionSelectListSchema],operation_id="get_transaction_select_list")
 def transaction_select_list(request,query:Optional[str]=Query(None)):
+    permission_check = check_permission(request.user, 'transaction.view_transaction')
+    if permission_check:
+        return permission_check
     try:
         transactions=Transaction.objects.all()
         if query:
@@ -141,8 +154,11 @@ def transaction_select_list(request,query:Optional[str]=Query(None)):
         raise HttpError(400,f"Transaction select list retrieval failed: {str(e)}")
 
 
-@router.post("/",response={200:SuccessSchema[UuidSchema]},operation_id="create_transaction")
+@router.post("/",response={200:SuccessSchema[UuidSchema], 403: ForbiddenSchema},operation_id="create_transaction")
 def create_transaction(request,data:TransactionWriteSchema,receipt:UploadedFile=File(...)):
+    permission_check = check_permission(request.user, 'transaction.add_transaction')
+    if permission_check:
+        return permission_check
     try:
         account=Account.objects.get(id=data.account)
         if data.transaction_type==TransactionType.WITHDRAW and account.balance < data.amount:
@@ -188,8 +204,11 @@ def create_transaction(request,data:TransactionWriteSchema,receipt:UploadedFile=
         raise HttpError(400,f"Transaction creation failed: {str(e)}")
 
 
-@router.put("/{id}",response={200:SuccessSchema[UuidSchema]},operation_id="update_transaction")
+@router.put("/{id}",response={200:SuccessSchema[UuidSchema], 403: ForbiddenSchema},operation_id="update_transaction")
 def update_transaction(request,id:uuid.UUID,data:TransactionUpdateSchema,receipt:Optional[UploadedFile]=File(None)):
+    permission_check = check_permission(request.user, 'transaction.change_transaction')
+    if permission_check:
+        return permission_check
     try:
         transaction=Transaction.objects.select_related('account').get(id=id)
         for key,value in data.dict(exclude_unset=True,exclude={"account"}).items():
@@ -224,8 +243,11 @@ def update_transaction(request,id:uuid.UUID,data:TransactionUpdateSchema,receipt
 
 
 
-@router.post("/{id}/approve", response={200: SuccessSchema[UuidSchema]}, operation_id="approve_transaction")
+@router.post("/{id}/approve", response={200: SuccessSchema[UuidSchema], 403: ForbiddenSchema}, operation_id="approve_transaction")
 def approve_transaction(request, id: uuid.UUID, data: TransactionApproveSchema):
+    permission_check = check_if_any_permission(request.user, ['transaction.add_approvalinfo', 'transaction.change_approvalinfo'])
+    if permission_check:
+        return permission_check
     try:
         with db_transaction.atomic():
             # Lock only transaction and account (not approval_info due to nullable FK)
@@ -300,7 +322,7 @@ def approve_transaction(request, id: uuid.UUID, data: TransactionApproveSchema):
                     user=request.user
                 )
             
-        return 200, SuccessSchema(detail="Transaction approved successfully", data=UuidSchema(id=id))
+        return 200, SuccessSchema[UuidSchema](detail="Transaction approved successfully", data=UuidSchema(id=id))
     
     except Transaction.DoesNotExist:
         create_failed_operation_alert(
@@ -330,8 +352,11 @@ def approve_transaction(request, id: uuid.UUID, data: TransactionApproveSchema):
         )
         raise HttpError(400, f"Transaction approval failed: {str(e)}")
 
-@router.delete("/{id}",response={200:SuccessSchema[UuidSchema]},operation_id="delete_transaction")
+@router.delete("/{id}",response={200:SuccessSchema[UuidSchema], 403: ForbiddenSchema},operation_id="delete_transaction")
 def delete_transaction(request,id:uuid.UUID):
+    permission_check = check_permission(request.user, 'transaction.delete_transaction')
+    if permission_check:
+        return permission_check
     try:
         transaction=Transaction.objects.select_related('account').get(id=id)
         

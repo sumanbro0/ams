@@ -30,8 +30,9 @@ class ApprovalInfo(models.Model):
     reviewed_at=models.DateTimeField(auto_now_add=True)
     remarks=models.TextField(blank=True,null=True)
 
+
     def __str__(self):
-        return f"Approved by {self.reviewed_by.username if self.reviewed_by else 'Unknown'} at {self.approved_at}"
+        return f"Approved by {self.reviewed_by.username if self.reviewed_by else 'Unknown'} at {self.reviewed_at}"
     
 class Transaction(models.Model):
     id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
@@ -49,6 +50,12 @@ class Transaction(models.Model):
     created_by=models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='transactions_created')
     created_at=models.DateTimeField(auto_now_add=True)
     updated_at=models.DateTimeField(auto_now=True)
+
+    class Meta:
+        permissions = [
+            ("view_report", "Can view transaction reports"),
+        ]
+
 
     def __str__(self):
         return f"{self.amount} {self.transaction_type} {self.category}"

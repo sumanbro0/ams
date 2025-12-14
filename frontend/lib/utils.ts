@@ -1,56 +1,34 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
 
 export const CURRENCY = "NPR";
 
-export const formatCurrency = (amount: number) => new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: CURRENCY,
-}).format(amount);
+export const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: CURRENCY,
+  }).format(amount);
 
+// Re-export from error-handler for backward compatibility
+export { getErrorMessage } from "./error-handler";
 
-export const getErrorMessage = (
-  error: unknown,
-  defaultMessage: string = 'An unknown error occurred'
-): string => {
-  if (typeof error === 'string') {
-    return error;
+// Play notification sound
+let audioInstance: HTMLAudioElement | null = null;
+
+export function playNotification() {
+  if (typeof window === "undefined") return;
+  console.log("Playing notification sound");
+  if (!audioInstance) {
+    audioInstance = new Audio("/noti.mp3");
+    audioInstance.preload = "auto";
   }
 
-  if (error && typeof error === 'object') {
-    // Pydantic validation errors (FastAPI/Django Ninja)
-    if ('detail' in error) {
-      const detail = error.detail;
-
-      // Array of validation errors
-      if (Array.isArray(detail)) {
-        return detail
-          .map((err: any) =>
-            err.loc ? `${err.loc.join('.')}: ${err.msg}` : String(err)
-          )
-          .join('; ');
-      }
-
-      // String detail
-      if (typeof detail === 'string') {
-        return detail;
-      }
-
-      // Object detail
-      return JSON.stringify(detail);
-    }
-
-    // Standard Error.message
-    if ('message' in error) {
-      return String(error.message);
-    }
-  }
-
-  return defaultMessage;
-};
-
-
+  audioInstance.play().catch((error) => {
+    // Ignore autoplay errors (browser restrictions)
+    console.warn("Could not play notification sound:", error);
+  });
+}
