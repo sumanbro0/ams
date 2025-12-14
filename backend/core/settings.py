@@ -33,7 +33,7 @@ DEBUG = False
 # # Allow specific origins
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
-    "https://ams-one-eta.vercel.app/"
+    "https://ams-one-eta.vercel.app"
 ]
 ALLOWED_HOSTS = ['*', 'ams-one-eta.vercel.app']  # Or specific Railway domain
 CSRF_TRUSTED_ORIGINS = ['https://*.up.railway.app', 'https://ams-one-eta.vercel.app']
