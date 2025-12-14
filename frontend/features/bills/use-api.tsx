@@ -9,8 +9,8 @@ import {
   getBillSummary,
   markBillAsUnpaid,
   markBillAsPaid,
-  type PagedBillReadSchema,
   type BillSchema,
+  PagedBillSchema,
 } from "@/client";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -165,8 +165,8 @@ export function useBillsPusher() {
 
   usePusherEvent<{ data: BillSchema }>(channel, "bill.created", (payload) => {
     const newBill = payload.data;
-    
-    queryClient.setQueriesData<{ data: PagedBillReadSchema }>(
+
+    queryClient.setQueriesData<{ data: PagedBillSchema }>(
       { queryKey: ["bills"] },
       (oldData) => {
         if (!oldData?.data) return oldData;
@@ -184,8 +184,8 @@ export function useBillsPusher() {
 
   usePusherEvent<{ data: BillSchema }>(channel, "bill.updated", (payload) => {
     const updatedBill = payload.data;
-    
-    queryClient.setQueriesData<{ data: PagedBillReadSchema }>(
+
+    queryClient.setQueriesData<{ data: PagedBillSchema }>(
       { queryKey: ["bills"] },
       (oldData) => {
         if (!oldData?.data) return oldData;
@@ -202,22 +202,26 @@ export function useBillsPusher() {
     );
   });
 
-  usePusherEvent<{ data: { id: number } }>(channel, "bill.deleted", (payload) => {
-    const deletedId = payload.data.id;
-    
-    queryClient.setQueriesData<{ data: PagedBillReadSchema }>(
-      { queryKey: ["bills"] },
-      (oldData) => {
-        if (!oldData?.data) return oldData;
-        return {
-          ...oldData,
-          data: {
-            ...oldData.data,
-            items: oldData.data.items.filter((item) => item.id !== deletedId),
-            count: Math.max(0, oldData.data.count - 1),
-          },
-        };
-      }
-    );
-  });
+  usePusherEvent<{ data: { id: number } }>(
+    channel,
+    "bill.deleted",
+    (payload) => {
+      const deletedId = payload.data.id;
+
+      queryClient.setQueriesData<{ data: PagedBillSchema }>(
+        { queryKey: ["bills"] },
+        (oldData) => {
+          if (!oldData?.data) return oldData;
+          return {
+            ...oldData,
+            data: {
+              ...oldData.data,
+              items: oldData.data.items.filter((item) => item.id !== deletedId),
+              count: Math.max(0, oldData.data.count - 1),
+            },
+          };
+        }
+      );
+    }
+  );
 }

@@ -100,11 +100,10 @@ export function InvoiceInformationFields({
                 type="email"
                 placeholder="customer@example.com"
                 {...field}
+                value={field.value || ""}
               />
               {errors.email && (
-                <FieldError
-                  errors={[{ message: errors.email.message }]}
-                />
+                <FieldError errors={[{ message: errors.email.message }]} />
               )}
             </FieldContent>
           </Field>
