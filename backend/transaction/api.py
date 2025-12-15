@@ -2,7 +2,7 @@ from schemas import UuidSchema
 from datetime import date, timedelta
 from typing import Optional
 import uuid
-from django.db.models import Q,F,Sum, Count
+from django.db.models import Q,F,Sum, Count, Avg, Case, When, FloatField
 from ninja import File, Router,Query, UploadedFile
 from ninja.errors import HttpError
 from ninja.pagination import paginate,PageNumberPagination
@@ -21,6 +21,7 @@ from monitor.utils import (
     ActionChoices
 )
 from monitor.models import ActionChoices
+from django.core.cache import cache
 
 
 
@@ -43,12 +44,18 @@ def get_report(request, date_from: date, date_to: date):
     permission_check = check_permission(request.user, 'transaction.view_report')
     if permission_check:
         return permission_check
-    try:        
+    try:
+        cache_key = f"transaction_report_{date_from}_{date_to}"
+        cached_report = cache.get(cache_key)
+        if cached_report:
+            return 200, SuccessSchema(detail="Report retrieved from cache", data=cached_report)        
         period_length = (date_to - date_from).days + 1
+        print("Period Length:", period_length)
         
         past_date_to = date_from - timedelta(days=1)
+        print("Past Date To:", past_date_to)
         past_date_from = past_date_to - timedelta(days=period_length - 1)
-
+        print("Past Date From:", past_date_from)
         transactions = Transaction.objects.select_related("account").all()
         accounts = Account.objects.all()
 
@@ -62,12 +69,7 @@ def get_report(request, date_from: date, date_to: date):
         if not period_transactions.exists():
             return 200, SuccessSchema(detail="No transactions found for the specified period", data=None)
         
-        period_revenue_transactions = period_transactions.filter(
-            transaction_type=TransactionType.DEPOSIT
-        )
-        period_expense_transactions = period_transactions.filter(
-            transaction_type=TransactionType.WITHDRAW
-        )
+ 
 
         # Use 'date' field in annotation filter
         acconts = accounts.annotate(
@@ -80,16 +82,81 @@ def get_report(request, date_from: date, date_to: date):
             )
         )
         
+        # Pre-compute all data to avoid repeated queries
+        period_stats = period_transactions.aggregate(
+            total_amount=Sum("amount"),
+            total_income=Sum("amount", filter=Q(transaction_type=TransactionType.DEPOSIT)),
+            total_expense=Sum("amount", filter=Q(transaction_type=TransactionType.WITHDRAW)),
+            avg_value=Avg('amount'),
+            failed_transactions_count=Count('id', filter=Q(status=TransactionStatus.FAILED)),
+        )
+        
+        total_transactions = period_transactions.count()
+        
+        revenue_data = list(period_transactions.filter(transaction_type=TransactionType.DEPOSIT).values('category').annotate(total_amount=Sum('amount')))
+        expense_data = list(period_transactions.filter(transaction_type=TransactionType.WITHDRAW).values('category').annotate(total_amount=Sum('amount')))
+        periodly_data_list = list(period_transactions.order_by('date'))
+
+        balances = transactions.aggregate(
+            starting_balance=Sum(
+                Case(
+                    When(date__lt=date_from, transaction_type=TransactionType.DEPOSIT, then='amount'),
+                    When(date__lt=date_from, transaction_type=TransactionType.WITHDRAW, then=F('amount') * -1),
+                    default=0,
+                    output_field=FloatField()
+                )
+            ),
+            ending_balance=Sum(
+                Case(
+                    When(date__lte=date_to, transaction_type=TransactionType.DEPOSIT, then='amount'),
+                    When(date__lte=date_to, transaction_type=TransactionType.WITHDRAW, then=F('amount') * -1),
+                    default=0,
+                    output_field=FloatField()
+                )
+            ),
+            total_deposits=Sum(
+                'amount',
+                filter=Q(date__gte=date_from, date__lte=date_to, transaction_type=TransactionType.DEPOSIT)
+            ),
+            total_withdrawals=Sum(
+                'amount',
+                filter=Q(date__gte=date_from, date__lte=date_to, transaction_type=TransactionType.WITHDRAW)
+            ),
+        )
+        
+        key_metrices = {
+            'total_amount': period_stats['total_amount'] or 0.0,
+            'total_income': period_stats['total_income'] or 0.0,
+            'total_expense': period_stats['total_expense'] or 0.0,
+            'avg_value': period_stats['avg_value'] or 0.0,
+            'failed_transactions_count': period_stats['failed_transactions_count'] or 0,
+        }
+        most_used_payment_method = period_transactions.values('payment_method').annotate(
+            usage_count=Count('payment_method')
+        ).order_by('-usage_count').first()
+        
+        top_spending_categories = list(period_transactions.filter(
+            transaction_type=TransactionType.WITHDRAW
+        ).values('category').annotate(
+            total_spent=Sum('amount')
+        ).order_by('-total_spent'))
+        
+        status_counts = list(period_transactions.values('status').annotate(count=Count('status')))
+        payment_method_counts = list(period_transactions.values('payment_method').annotate(count=Count('payment_method')))
+        
         account_summaries = [AccountTransactionSummarySchema(
             account_id=str(acc.id),
             account_name=acc.name,
-            account_type=acc.account_type,
-            opening_balance=acc.opening_balance,
-            balance=acc.balance,
+            balance=float(acc.balance),
             total_transactions=acc.total_transactions
         ) for acc in acconts]
 
-        key_metrics, top_spending_categories = get_key_metrics(period_transactions)
+        key_metrics, top_spending_categories_list = get_key_metrics(
+            period_transactions,
+            key_metrices=key_metrices,
+            most_used_payment_method=most_used_payment_method,
+            top_spending_categories=top_spending_categories
+        )
         
         res = ReportSchema(
             account_summaries=account_summaries,
@@ -97,27 +164,32 @@ def get_report(request, date_from: date, date_to: date):
             date_to=date_to,
             first_row_stats=get_first_row_stats(
                 transactions,
-                period_revenue_transactions,
-                period_expense_transactions,
+                period_transactions,
                 past_date_from,
-                past_date_to
+                past_date_to,
+                period_stats=period_stats,
+                total_transactions=total_transactions
             ),
             income_statement=get_income_statements(
-                period_revenue_transactions,
-                period_expense_transactions
+                period_transactions,
+                revenue_data=revenue_data,
+                expense_data=expense_data
             ),
             cash_flow_summary=get_cash_flow_summary(
                 transactions,
                 date_from,
-                date_to
+                date_to,
+                balances=balances,
+                periodly_data=periodly_data_list
             ),
-            transaction_status_counts=list(period_transactions.values('status').annotate(count=Count('status'))),
-            payment_method_counts=list(period_transactions.values('payment_method').annotate(count=Count('payment_method'))),
+            transaction_status_counts=status_counts,
+            payment_method_counts=payment_method_counts,
             key_metrics=key_metrics,
             trends=get_last_6_months_trends(transactions, date_to),
-            top_spending_categories=top_spending_categories,
-            status_breakdown=list(period_transactions.values('status').annotate(count=Count('status'))),
+            top_spending_categories=top_spending_categories_list,
+            status_breakdown=status_counts,
         )
+        cache.set(cache_key, res, timeout=120) # Cache for 120 seconds 
         
         return 200, SuccessSchema(detail="Report generated successfully", data=res)
     except Exception as e:
@@ -131,7 +203,14 @@ def get_approveable_transactions(request,filters:Query[TransactionFilter]):
     if permission_check:
         return permission_check
     try:
-        transactions=Transaction.objects.select_related('approval_info','created_by',"account").order_by('-updated_at','-created_at')
+        transactions=Transaction.objects.select_related(
+            'created_by__userprofile',
+            "approval_info__reviewed_by__userprofile",
+            "account"
+            ).prefetch_related(
+                'approval_info__reviewed_by__groups',
+                'created_by__groups'
+            ).order_by('-updated_at','-created_at')
         transactions=filters.filter(transactions)
 
         return transactions
@@ -387,4 +466,3 @@ def delete_transaction(request,id:uuid.UUID):
             user=request.user
         )
         raise HttpError(400,f"Transaction deletion failed: {str(e)}")
-

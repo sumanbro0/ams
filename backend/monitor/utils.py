@@ -5,10 +5,11 @@ from django.contrib.auth.models import User
 from typing import Optional
 from .models import Alert, ActivityLog, SeverityChoices, ActionChoices
 from utils.format import format_currency
+from django.conf import settings
 
 
 # Constants
-LARGE_TRANSACTION_THRESHOLD = 20000  # NPR 20,000
+LARGE_TRANSACTION_THRESHOLD = settings.LARGE_TRANSACTION_THRESHOLD
 
 
 def create_alert(

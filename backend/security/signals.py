@@ -1,9 +1,9 @@
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from .models import UserProfile
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User,Group
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
-
+from django.core.cache import cache
 
 def get_client_ip(request):
     """Extract client IP from request."""
@@ -42,6 +42,12 @@ def create_user_profile(sender, instance, created, **kwargs):
             message=f"New user account registered: {instance.username} ({instance.email or 'No email'})",
             severity=SeverityChoices.INFO
         )
+    else:
+        cache_key = f"user_{instance.id}"
+        keys=cache.keys(f"perm_{instance.id}_*")
+        cache.delete_many(keys)
+        cache.delete(cache_key)
+
 
 
 @receiver(user_logged_in)

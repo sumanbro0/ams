@@ -181,10 +181,7 @@ export function InvoicesClient() {
 
   return (
     <div className="space-y-4 pt-6 md:p-8">
-      <InvoicesHeader
-        onAddInvoice={handleAddInvoice}
-        onViewPastInvoices={handleViewPastInvoices}
-      />
+      <InvoicesHeader onAddInvoice={handleAddInvoice} />
       <div className="space-y-6 rounded-xl border bg-card p-6 shadow-sm">
         <InvoicesFilters
           filters={draftFilters}

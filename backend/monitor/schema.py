@@ -3,7 +3,14 @@ from datetime import datetime
 from typing import Optional
 from ninja import Schema
 from .models import SeverityChoices
-from security.schema import UserSchema
+
+class SimpleUserSchema(Schema):
+    id: int
+    username: str
+    email: str
+    first_name: str
+    last_name: str
+
 
 class AlertSchema(Schema):
     id: int
@@ -12,7 +19,7 @@ class AlertSchema(Schema):
     severity: SeverityChoices
     is_read: bool
     created_at: datetime
-    user:Optional[UserSchema] = None
+    user:Optional[SimpleUserSchema] = None
 
     class Config:
         from_attributes = True
@@ -26,7 +33,7 @@ class ActivityLogSchema(Schema):
     is_read: bool
     details: str
     created_at: datetime
-    user:Optional[UserSchema] = None
+    user:Optional[SimpleUserSchema] = None
 
     class Config:
         from_attributes = True

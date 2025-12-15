@@ -771,7 +771,7 @@ export type ApproveableTransactionReadSchema = {
      */
     updated_at: string;
     approval_info?: TransactionApproveInfoReadSchema | null;
-    created_by?: UserSchema | null;
+    created_by?: SimpleTransactionUserSchema | null;
 };
 
 /**
@@ -789,6 +789,40 @@ export type PagedApproveableTransactionReadSchema = {
 };
 
 /**
+ * SimpleTransactionUserProfileSchema
+ */
+export type SimpleTransactionUserProfileSchema = {
+    role?: Role | null;
+};
+
+/**
+ * SimpleTransactionUserSchema
+ */
+export type SimpleTransactionUserSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Email
+     */
+    email: string;
+    userprofile?: SimpleTransactionUserProfileSchema | null;
+};
+
+/**
  * TransactionApproveInfoReadSchema
  */
 export type TransactionApproveInfoReadSchema = {
@@ -800,7 +834,7 @@ export type TransactionApproveInfoReadSchema = {
      * Is Approved
      */
     is_approved: boolean;
-    reviewed_by?: UserSchema | null;
+    reviewed_by?: SimpleTransactionUserSchema | null;
     /**
      * Reviewed At
      */
@@ -1374,7 +1408,7 @@ export type ActivityLogSchema = {
      * Created At
      */
     created_at: string;
-    user?: UserSchema | null;
+    user?: SimpleUserSchema | null;
 };
 
 /**
@@ -1402,7 +1436,7 @@ export type AlertSchema = {
      * Created At
      */
     created_at: string;
-    user?: UserSchema | null;
+    user?: SimpleUserSchema | null;
 };
 
 /**
@@ -1423,6 +1457,32 @@ export type MonitorLogSchema = {
  * SeverityChoices
  */
 export type SeverityChoices = 'INFO' | 'WARNING' | 'CRITICAL';
+
+/**
+ * SimpleUserSchema
+ */
+export type SimpleUserSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+};
 
 /**
  * CountsSchema

@@ -76,7 +76,7 @@ def get_monitor_logs(request):
     if permission_check:
         return permission_check
     try:
-        alerts = list(Alert.objects.select_related('user').all().order_by('-created_at')[:50])
+        alerts = list(Alert.objects.select_related('user',).all().order_by('-created_at')[:50])
         activity_logs = list(ActivityLog.objects.select_related('user').all().order_by('-timestamp')[:50])
         return MonitorLogSchema(alerts=alerts, activity_logs=activity_logs)
     except Exception as e:

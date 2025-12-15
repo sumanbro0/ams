@@ -8,35 +8,39 @@ from .models import TransactionType,Transaction,TransactionStatus
 # Create your views here.
 def get_first_row_stats(
     transactions: QuerySet[Transaction],
-    period_revenue_transactions: QuerySet[Transaction],
-    period_expense_transactions: QuerySet[Transaction],
-    past_date_from: date, past_date_to: date
+    period_transactions: QuerySet[Transaction],
+    past_date_from: date, 
+    past_date_to: date,
+    period_stats: dict = None,
+    total_transactions: int = None
 ) -> First_row_stats:
 
-    total_income = period_revenue_transactions.aggregate(total_amount=Sum("amount"))["total_amount"] or 0
-    total_expense = period_expense_transactions.aggregate(total_amount=Sum("amount"))["total_amount"] or 0
+    if period_stats is None:
+        period_stats = period_transactions.aggregate(
+            total_amount=Sum("amount"),
+            total_income=Sum("amount", filter=Q(transaction_type=TransactionType.DEPOSIT)),
+            total_expense=Sum("amount", filter=Q(transaction_type=TransactionType.WITHDRAW)),
+        )
     
-    total_transactions = period_revenue_transactions.count()
+    if total_transactions is None:
+        total_transactions = period_transactions.count()
+    
+    total_expense = period_stats["total_expense"] or 0
+    total_income= period_stats["total_income"] or 0
 
     net_profit = total_income - total_expense
 
-    past_total_income = transactions.filter(
-        transaction_type=TransactionType.DEPOSIT,
-        date__gte=past_date_from,
-        date__lte=past_date_to
-    ).aggregate(total_amount=Sum("amount"))["total_amount"] or 0
-
-    past_total_expense = transactions.filter(
-        transaction_type=TransactionType.WITHDRAW,
-        date__gte=past_date_from,
-        date__lte=past_date_to
-    ).aggregate(total_amount=Sum("amount"))["total_amount"] or 0
+    past_total = transactions.filter(date__gte=past_date_from, date__lte=past_date_to).aggregate(
+        total_income=Sum("amount", filter=Q(transaction_type=TransactionType.DEPOSIT)),
+        total_expense=Sum("amount", filter=Q(transaction_type=TransactionType.WITHDRAW)),
+        total_transactions=Count("id"),
+        )
+    past_total_income = past_total["total_income"] or 0
+    past_total_expense = past_total["total_expense"] or 0
+    past_total_transactions = past_total["total_transactions"] or 0
 
     past_net_profit = past_total_income - past_total_expense
-    past_total_transactions = transactions.filter(
-        date__gte=past_date_from,
-        date__lte=past_date_to
-    ).count()
+
 
     return First_row_stats(
         total_income=total_income,
@@ -50,12 +54,16 @@ def get_first_row_stats(
     )
 
 def get_income_statements(
-    period_revenue_transactions: QuerySet[Transaction],
-    period_expense_transactions: QuerySet[Transaction]
+    period_transactions: QuerySet[Transaction],
+    revenue_data: list = None,
+    expense_data: list = None
 ) -> IncomeStatement:
     
-    revenue_data = period_revenue_transactions.values('category').annotate(total_amount=Sum('amount'))
-    expense_data = period_expense_transactions.values('category').annotate(total_amount=Sum('amount'))
+    if revenue_data is None:
+        revenue_data = period_transactions.filter(transaction_type=TransactionType.DEPOSIT).values('category').annotate(total_amount=Sum('amount'))
+    
+    if expense_data is None:
+        expense_data = period_transactions.filter(transaction_type=TransactionType.WITHDRAW).values('category').annotate(total_amount=Sum('amount'))
 
     net_revenue = sum([r["total_amount"] for r in revenue_data])
     net_expense = sum([r["total_amount"] for r in expense_data])
@@ -65,53 +73,51 @@ def get_income_statements(
         expense=list(expense_data),
         net_income=net_revenue - net_expense
     )
-
 def get_cash_flow_summary(
     transactions: QuerySet[Transaction],
     date_from: date,
-    date_to: date
+    date_to: date,
+    balances: dict = None,
+    periodly_data: list[Transaction] = None
 ) -> CashFlowSummarySchema:
     
-    starting_balance = transactions.filter(
-        date__lt=date_from
-    ).aggregate(balance=Sum(
-        Case(
-            When(transaction_type=TransactionType.DEPOSIT, then='amount'),
-            When(transaction_type=TransactionType.WITHDRAW, then=F('amount') * -1),
-            default=0,
-            output_field=FloatField()
+    if balances is None:
+        balances = transactions.aggregate(
+            starting_balance=Sum(
+                Case(
+                    When(date__lt=date_from, transaction_type=TransactionType.DEPOSIT, then='amount'),
+                    When(date__lt=date_from, transaction_type=TransactionType.WITHDRAW, then=F('amount') * -1),
+                    default=0,
+                    output_field=FloatField()
+                )
+            ),
+            ending_balance=Sum(
+                Case(
+                    When(date__lte=date_to, transaction_type=TransactionType.DEPOSIT, then='amount'),
+                    When(date__lte=date_to, transaction_type=TransactionType.WITHDRAW, then=F('amount') * -1),
+                    default=0,
+                    output_field=FloatField()
+                )
+            ),
+            total_deposits=Sum(
+                'amount',
+                filter=Q(date__gte=date_from, date__lte=date_to, transaction_type=TransactionType.DEPOSIT)
+            ),
+            total_withdrawals=Sum(
+                'amount',
+                filter=Q(date__gte=date_from, date__lte=date_to, transaction_type=TransactionType.WITHDRAW)
+            ),
         )
-    ))['balance'] or 0
+    
+    if periodly_data is None:
+        periodly_data = transactions.filter(date__gte=date_from, date__lte=date_to)
+    
+    starting_balance = balances['starting_balance'] or 0
+    ending_balance = balances['ending_balance'] or 0
+    total_deposits = balances['total_deposits'] or 0
+    total_withdrawals = balances['total_withdrawals'] or 0
 
-    ending_balance = transactions.filter(
-        date__lte=date_to
-    ).aggregate(balance=Sum(
-        Case(
-            When(transaction_type=TransactionType.DEPOSIT, then='amount'),
-            When(transaction_type=TransactionType.WITHDRAW, then=F('amount') * -1),
-            default=0,
-            output_field=FloatField()
-        )
-    ))['balance'] or 0
-
-    total_deposits = transactions.filter(
-        transaction_type=TransactionType.DEPOSIT,
-        date__gte=date_from,
-        date__lte=date_to
-    ).aggregate(total=Sum('amount'))['total'] or 0
-
-    total_withdrawals = transactions.filter(
-        transaction_type=TransactionType.WITHDRAW,
-        date__gte=date_from,
-        date__lte=date_to
-    ).aggregate(total=Sum('amount'))['total'] or 0
-
-    periodly_data = transactions.filter(
-        date__gte=date_from,
-        date__lte=date_to
-    )
-
-    chart_data = [CashFlowChartData(date=t.date, balance=t.amount) for t in periodly_data.order_by('date')]
+    chart_data = [CashFlowChartData(date=t.date, balance=t.amount) for t in periodly_data]
 
     return CashFlowSummarySchema(
         starting_balance=starting_balance,
@@ -121,27 +127,39 @@ def get_cash_flow_summary(
         chart_data=chart_data
     )
 
-def get_key_metrics(period_transactions: QuerySet[Transaction]) -> tuple[KeyMetricsSchema, list[CategoryBreakdownSchema]]:
-    avg_transaction_value = period_transactions.aggregate(avg_value=Avg('amount'))['avg_value'] or 0
-    failed_transactions_count = period_transactions.filter(
-        status=TransactionStatus.FAILED
-    ).count()
-    most_used_payment_method = period_transactions.values('payment_method').annotate(
-        usage_count=Count('payment_method')
-    ).order_by('-usage_count').first()
-    top_spending_categories = period_transactions.filter(
-        transaction_type=TransactionType.WITHDRAW
-    ).values('category').annotate(
-        total_spent=Sum('amount')
-    ).order_by('-total_spent')
-    top_spending_category = top_spending_categories.first()
+def get_key_metrics(
+    period_transactions: QuerySet[Transaction],
+    key_metrices: dict = None,
+    most_used_payment_method: dict = None,
+    top_spending_categories: list = None
+) -> tuple[KeyMetricsSchema, list[CategoryBreakdownSchema]]:
+    
+    if key_metrices is None:
+        key_metrices = period_transactions.aggregate(
+            avg_value=Avg('amount'),
+            failed_transactions_count=Count('id', filter=Q(status=TransactionStatus.FAILED)),
+        )
+    
+    if most_used_payment_method is None:
+        most_used_payment_method = period_transactions.values('payment_method').annotate(
+            usage_count=Count('payment_method')
+        ).order_by('-usage_count').first()
+    
+    if top_spending_categories is None:
+        top_spending_categories = period_transactions.filter(
+            transaction_type=TransactionType.WITHDRAW
+        ).values('category').annotate(
+            total_spent=Sum('amount')
+        ).order_by('-total_spent')
+    
+    top_spending_category = top_spending_categories[0] if top_spending_categories else None
 
     # Handle None cases
 
 
     return KeyMetricsSchema(
-        avg_transaction_size=avg_transaction_value,
-        failed_transactions=failed_transactions_count,
+        avg_transaction_size=key_metrices['avg_value'] or 0,
+        failed_transactions=key_metrices['failed_transactions_count'] or 0,
         most_used_payment_method=PaymentMethodCountSchema(
             payment_method=most_used_payment_method['payment_method'] if most_used_payment_method else '', 
             count=most_used_payment_method['usage_count'] if most_used_payment_method else 0

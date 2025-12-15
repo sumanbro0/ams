@@ -33,6 +33,12 @@ class Bill(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['status']),
+            models.Index(fields=['-updated_at','-created_at']),
+        ]
+
     def __str__(self):
         return f"{self.bill_number} - {self.vendor_name}"
 
@@ -54,6 +60,12 @@ class Invoice(models.Model):
     payment_details = models.OneToOneField(PaymentDetails, on_delete=models.SET_NULL, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['status']),
+            models.Index(fields=['-updated_at','-created_at']),
+        ]
 
 
     @property

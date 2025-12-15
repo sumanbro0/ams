@@ -2,6 +2,7 @@ from email.policy import default
 import uuid
 from django.db import models
 from account.models import Account
+from django.contrib.auth.models import User
 # Create your models here.
 class TransactionType(models.TextChoices):
     DEPOSIT='deposit'
@@ -26,7 +27,7 @@ class PaymentMethod(models.TextChoices):
 class ApprovalInfo(models.Model):
     id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
     is_approved=models.BooleanField(default=False)
-    reviewed_by=models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True)
+    reviewed_by=models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     reviewed_at=models.DateTimeField(auto_now_add=True)
     remarks=models.TextField(blank=True,null=True)
 
@@ -55,6 +56,17 @@ class Transaction(models.Model):
         permissions = [
             ("view_report", "Can view transaction reports"),
         ]
+        indexes = [
+            models.Index(fields=['-updated_at', '-created_at']), 
+            models.Index(fields=['status']),
+            models.Index(fields=['payment_method']),  
+            models.Index(fields=['approval_info']),  
+            models.Index(fields=['account', '-updated_at']), 
+            models.Index(fields=['date', 'transaction_type']),
+            models.Index(fields=['date', 'status']),
+            models.Index(fields=['transaction_type', 'category']),
+        ]
+
 
 
     def __str__(self):

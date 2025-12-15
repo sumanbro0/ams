@@ -1,6 +1,10 @@
 from ninja.security import HttpBearer
 from rest_framework_simplejwt.tokens import AccessToken
 from django.contrib.auth.models import User
+from django.core.cache import cache
+from functools import wraps
+
+
 from schemas import ForbiddenSchema
 
 class JWTAuth(HttpBearer):
@@ -8,8 +12,16 @@ class JWTAuth(HttpBearer):
         try:
             access_token = AccessToken(token)
             user_id = access_token['user_id']
-            user = User.objects.select_related('userprofile').get(id=user_id)
-            request.user = user  # Set request.user
+            if not user_id:
+                return None
+            
+            cache_key = f"user_{user_id}"
+            user = cache.get(cache_key)
+            if user is None:
+                user = User.objects.get(id=user_id)
+                cache.set(cache_key, user, timeout=300)
+            
+            request.user = user
             return user
         except:
             return None
@@ -33,3 +45,20 @@ def check_if_any_permission(user, permission_codenames):
         print("permission denied",permission_codenames)
         return 403, ForbiddenSchema(detail=f"cannot perform this action, Permission denied")
     return None
+
+
+
+def require_permission(permission_codename):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(request, *args, **kwargs):
+            user = request.user
+            if not user or not user.is_authenticated:
+                return 403, ForbiddenSchema(detail="Authentication required")
+            
+            if not user.has_perm(permission_codename):
+                return 403, ForbiddenSchema(detail="Permission denied")
+            
+            return func(request, *args, **kwargs)
+        return wrapper
+    return decorator

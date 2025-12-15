@@ -24,10 +24,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-ud76rki#xhwwh$dz2e4=r#8ly!03l=6iw5vev@8*01fe#uobco'
+SECRET_KEY = config('SECRET_KEY', default='django-insecure-ud76rki#xhwwh$dz2e4=r#8ly!03l=6iw5vev@8*01fe#uobco')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config('DEBUG', default=True, cast=bool)
 
 # ALLOWED_HOSTS = []
 # # Allow specific origins
@@ -77,6 +77,12 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'ninja.compatibility.files.fix_request_files_middleware',
 ]
+# settings.py
+if DEBUG:
+    MIDDLEWARE.insert(0, 'silk.middleware.SilkyMiddleware')
+    INSTALLED_APPS.append('silk')
+
+
 
 ROOT_URLCONF = 'core.urls'
 
@@ -120,6 +126,24 @@ DATABASES = {
 }
 
 
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    }
+}
+
+
+"""
+If you want to use Redis for caching, uncomment the following configuration
+and ensure you have a Redis server running.
+"""
+
+# CACHES = {
+#     'default': {
+#         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+#         'LOCATION': 'redis://127.0.0.1:6379/1',
+#     }
+# }
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -174,7 +198,7 @@ PUSHER_SECRET = config('PUSHER_SECRET', default='')
 PUSHER_CLUSTER = config('PUSHER_CLUSTER', default='ap1')
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=1),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
@@ -294,3 +318,6 @@ UNFOLD = {
         ],
     },
 }
+
+
+LARGE_TRANSACTION_THRESHOLD = config('LARGE_TRANSACTION_THRESHOLD', default=20000, cast=int)

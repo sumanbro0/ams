@@ -43,6 +43,8 @@ class UserSchema(Schema):
     last_name: str
     userprofile: Optional[UserProfileSchema] = None
     permissions: list[str] = []
+
+
     
 
     class Config:

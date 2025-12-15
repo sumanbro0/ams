@@ -15,9 +15,10 @@ class UserProfile(models.Model):
     @property
     def role(self):
         """Get role from user's groups."""
-        if self.user.groups.filter(name=Role.MANAGER).exists():
+        group_names = {g.name for g in self.user.groups.all()}  # Uses prefetched data
+        if Role.MANAGER in group_names:
             return Role.MANAGER
-        elif self.user.groups.filter(name=Role.ACCOUNTANT).exists():
+        elif Role.ACCOUNTANT in group_names:
             return Role.ACCOUNTANT
         return Role.CUSTOMER
 
