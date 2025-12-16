@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { MoreVertical, Pencil, Trash2, Eye, FileText } from "lucide-react";
 import { TransactionReadSchema } from "@/client";
+import { usePermissionCheck } from "@/hooks/use-permissions";
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cash: "Cash",
@@ -44,6 +45,11 @@ export function TransactionsTable({
   onPreviewReceipt,
   onDelete,
 }: TransactionsTableProps) {
+  const { hasPermission } = usePermissionCheck();
+
+  const canEdit = hasPermission("transaction.change_transaction");
+  const canDelete = hasPermission("transaction.delete_transaction");
+
   const hasTransactions = transactions.length > 0;
 
   return (
@@ -182,17 +188,23 @@ export function TransactionsTable({
                         </>
                       ) : (
                         <>
-                          <DropdownMenuItem onClick={() => onEdit(transaction)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => onDelete(transaction)}
-                            className="text-destructive focus:text-destructive"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
+                          {canEdit && (
+                            <DropdownMenuItem
+                              onClick={() => onEdit(transaction)}
+                            >
+                              <Pencil className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                          )}
+                          {canDelete && (
+                            <DropdownMenuItem
+                              onClick={() => onDelete(transaction)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          )}
                         </>
                       )}
                     </DropdownMenuContent>

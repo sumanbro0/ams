@@ -5,7 +5,19 @@ from datetime import date,datetime
 from typing import Optional
 from django.db.models import Q
 from django.db.models.query import QuerySet
-from security.schema import UserSchema
+from security.models import Role
+
+
+class SimpleTransactionUserProfileSchema(Schema):
+    role: Optional[Role]= None
+
+class SimpleTransactionUserSchema(Schema):
+    id: int
+    username: str
+    first_name: str
+    last_name: str
+    email: str
+    userprofile: Optional[SimpleTransactionUserProfileSchema]= None
 # Schemas
 class RelatedAccountRead(Schema):
     id: int
@@ -28,17 +40,17 @@ class TransactionReadSchema(Schema):
     updated_at: datetime
     
     @staticmethod
-    def resolve_receipt(self,context):
+    def resolve_receipt(obj,context):
         request=context.get("request")
         if not request:
             return None
-        if self.receipt:
-            return request.build_absolute_uri(self.receipt.url)
+        if obj.receipt:
+            return request.build_absolute_uri(obj.receipt.url)
         return None
     
 class ApproveableTransactionReadSchema(TransactionReadSchema):
     approval_info: Optional['TransactionApproveInfoReadSchema']= None
-    created_by: Optional[UserSchema]= None
+    created_by: Optional[SimpleTransactionUserSchema]= None
 
     class Config:
         from_attributes = True
@@ -95,7 +107,7 @@ class TransactionSelectListSchema(Schema):
 class TransactionApproveInfoReadSchema(Schema):
     id: UUID
     is_approved: bool
-    reviewed_by: Optional[UserSchema]= None
+    reviewed_by: Optional[SimpleTransactionUserSchema]= None
     reviewed_at: datetime
     remarks: Optional[str]= None
 
@@ -199,7 +211,7 @@ class ReportSchema(Schema):
     income_statement: Optional[IncomeStatement]= None
     cash_flow_summary: Optional[CashFlowSummarySchema]= None
     account_summaries: list[AccountTransactionSummarySchema] = []
-    transaction_status_counts: list[TransactionStatusCountSchema] = []
+    transaction_status_counts: list[TransactionStatusCountSchema] = [] 
     top_spending_categories: list[CategoryBreakdownSchema] = []
     payment_method_counts: list[PaymentMethodCountSchema] = []
     status_breakdown: list[TransactionStatusCountSchema] = []

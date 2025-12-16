@@ -83,6 +83,34 @@ export function InvoiceInformationFields({
       />
 
       <Controller
+        name="email"
+        control={control}
+        rules={{
+          pattern: {
+            value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+            message: "Invalid email address",
+          },
+        }}
+        render={({ field }) => (
+          <Field>
+            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <FieldContent>
+              <Input
+                id="email"
+                type="email"
+                placeholder="customer@example.com"
+                {...field}
+                value={field.value || ""}
+              />
+              {errors.email && (
+                <FieldError errors={[{ message: errors.email.message }]} />
+              )}
+            </FieldContent>
+          </Field>
+        )}
+      />
+
+      <Controller
         name="issue_date"
         control={control}
         rules={{ required: "Issue date is required" }}

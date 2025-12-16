@@ -12,6 +12,14 @@ class AccountSchema(Schema):
     opening_balance: float
     is_active: bool
 
+class AccountCreateSchema(Schema):
+    name: str
+    number: str
+    account_type: AccountTypeChoices
+    category: str
+    opening_balance: float
+    is_active: bool
+
 class AccountSelectSchema(Schema):
     id: int
     name: str

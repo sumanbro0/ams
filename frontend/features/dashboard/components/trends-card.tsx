@@ -25,7 +25,6 @@ interface TrendsCardProps {
 
 export function TrendsCard({ data }: TrendsCardProps) {
   const trendsData = data ?? [];
-  console.log(trendsData);
   return (
     <Card className="flex flex-col">
       <CardHeader>

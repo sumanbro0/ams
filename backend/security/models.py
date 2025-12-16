@@ -10,8 +10,17 @@ class Role(models.TextChoices):
 
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
-    role = models.CharField(choices=Role.choices, default=Role.MANAGER, max_length=20)
     avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
+
+    @property
+    def role(self):
+        """Get role from user's groups."""
+        group_names = {g.name for g in self.user.groups.all()}  # Uses prefetched data
+        if Role.MANAGER in group_names:
+            return Role.MANAGER
+        elif Role.ACCOUNTANT in group_names:
+            return Role.ACCOUNTANT
+        return Role.CUSTOMER
 
     def __str__(self):
         return f"{self.user.username} - {self.role}"

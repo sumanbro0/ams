@@ -16,6 +16,13 @@ import {
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import type { InvoiceOutSchema } from "@/client";
+import { useGetInvoiceReminders, useSendReminderMutation } from "../use-api";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { format } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
+import { pdf } from "@react-pdf/renderer";
+import { InvoicePDF } from "./invoice-pdf";
 
 type ReminderFormData = {
   message: string;
@@ -23,15 +30,42 @@ type ReminderFormData = {
 
 type SendReminderFormProps = {
   invoice: InvoiceOutSchema | null;
-  onSend: (data: any) => void;
   onCancel: () => void;
 };
 
-export function SendReminderForm({
-  invoice,
-  onSend,
-  onCancel,
-}: SendReminderFormProps) {
+export function SendReminderForm({ invoice, onCancel }: SendReminderFormProps) {
+  const sendReminderMutation = useSendReminderMutation();
+
+  const handleSendReminder = async (data: ReminderFormData) => {
+    if (!invoice) return;
+
+    if (!invoice.email) {
+      toast.error(
+        "Invoice email address is required. Please update the invoice with an email address."
+      );
+      return;
+    }
+
+    const attachment = await pdf(<InvoicePDF invoice={invoice} />).toBlob();
+
+    sendReminderMutation.mutate(
+      {
+        id: Number(invoice.id),
+        message: data.message,
+        attachment: attachment,
+      },
+      {
+        onSuccess: () => {
+          toast.success(`Email reminder sent to ${invoice.email}`);
+          onCancel?.();
+        },
+        onError: (error) => {
+          toast.error(error.message || "Failed to send reminder");
+        },
+      }
+    );
+  };
+
   const {
     control,
     handleSubmit,
@@ -44,6 +78,9 @@ export function SendReminderForm({
       message: "",
     },
   });
+
+  const { data: pastReminders = [], isLoading: isLoadingReminders } =
+    useGetInvoiceReminders(invoice?.id ?? null);
 
   const defaultEmailMessage = invoice
     ? `Dear ${
@@ -76,7 +113,7 @@ export function SendReminderForm({
           }
         : null,
     };
-    onSend(reminderData);
+    handleSendReminder(reminderData);
   };
 
   const handleUseTemplate = () => {
@@ -85,7 +122,7 @@ export function SendReminderForm({
 
   return (
     <form onSubmit={handleSubmit(onFormSubmit)}>
-      <FieldGroup className="space-y-6">
+      <FieldGroup className="space-y-6 pb-6">
         {/* Invoice Info */}
         {invoice && (
           <div className="rounded-lg border bg-muted/50 p-4">
@@ -97,6 +134,14 @@ export function SendReminderForm({
               <div>
                 <span className="text-muted-foreground">Customer:</span>{" "}
                 <span className="font-medium">{invoice.customer_name}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Email:</span>{" "}
+                <span className="font-medium">
+                  {invoice.email || (
+                    <span className="text-destructive">No email address</span>
+                  )}
+                </span>
               </div>
               <div>
                 <span className="text-muted-foreground">Amount:</span>{" "}
@@ -111,8 +156,17 @@ export function SendReminderForm({
                 </span>
               </div>
             </div>
+            {!invoice.email && (
+              <div className="mt-3 p-3 bg-destructive/10 border border-destructive/20 rounded text-sm text-destructive">
+                <strong>Warning:</strong> This invoice does not have an email
+                address. Please update the invoice with an email address before
+                sending a reminder.
+              </div>
+            )}
           </div>
         )}
+
+        {/* Past Reminders */}
 
         {/* Message */}
         <Controller
@@ -134,9 +188,10 @@ export function SendReminderForm({
               </div>
               <FieldContent>
                 <Textarea
+                  className="min-h-[100px]"
                   id="message"
                   placeholder={"Enter your email message..."}
-                  rows={8}
+                  rows={24}
                   {...field}
                 />
 
@@ -147,13 +202,50 @@ export function SendReminderForm({
             </Field>
           )}
         />
+        {pastReminders.length > 0 ? (
+          <div className="space-y-2">
+            <FieldLabel>Past Reminders ({pastReminders.length})</FieldLabel>
+            <div className="space-y-4">
+              {pastReminders.map((reminder: any) => (
+                <div key={reminder.id} className="space-y-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{reminder.sent_to}</span>
+                      <span className="text-muted-foreground">
+                        {format(
+                          new Date(reminder.sent_at),
+                          "MMM dd, yyyy 'at' HH:mm"
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-sm text-muted-foreground whitespace-pre-wrap bg-muted/50 p-3 rounded">
+                    {reminder.message}
+                  </div>
+                  {reminder.id !==
+                    pastReminders[pastReminders.length - 1]?.id && (
+                    <Separator />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : isLoadingReminders ? (
+          <Skeleton className="h-48 w-full rounded-md" />
+        ) : (
+          <div className="text-sm text-muted-foreground">
+            No past reminders found.
+          </div>
+        )}
       </FieldGroup>
 
-      <div className="mt-6 flex justify-end gap-2">
+      <div className="flex justify-end gap-2 pt-4 pb-6 border-t">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit">Send Reminder</Button>
+        <Button type="submit" disabled={sendReminderMutation.isPending}>
+          {sendReminderMutation.isPending ? "Sending..." : "Send Reminder"}
+        </Button>
       </div>
     </form>
   );

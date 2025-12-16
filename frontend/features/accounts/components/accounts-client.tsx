@@ -7,7 +7,7 @@ import { AccountsHeader } from "./accounts-header";
 import { AccountsFilters, AccountsFiltersState } from "./accounts-filters";
 import { AccountsTable } from "./accounts-table";
 import { AccountsSummary } from "./accounts-summary";
-import { useGetAccountsQuery } from "../use-api";
+import { useAccountsPusher, useGetAccountsQuery } from "../use-api";
 import { AccountsTableSkeleton } from "./accounts-skeleton";
 import { Button } from "@/components/ui/button";
 import AccountsSummarySkeleton from "./account-summary-sk";
@@ -51,6 +51,7 @@ const AccountsDataSection = memo(function AccountsDataSection({
   const totalPages = totalCount > 0 ? Math.ceil(totalCount / pageSize) : 1;
   const hasPreviousPage = page > 1;
   const hasNextPage = page < totalPages;
+  useAccountsPusher();
 
   return (
     <>
@@ -126,7 +127,6 @@ export function AccountsClient() {
   const handleEditAccount = useCallback((account: AccountReadSchema) => {
     setEditingAccount(account);
     setIsDialogOpen(true);
-    console.log("Editing account:", account);
   }, []);
 
   const hasChanges = !areFiltersEqual(draftFilters, appliedFilters);

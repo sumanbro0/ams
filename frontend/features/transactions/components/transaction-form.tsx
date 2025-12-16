@@ -137,9 +137,7 @@ export function TransactionForm({
 
   return (
     <form
-      onSubmit={handleSubmit(onFormSubmit, (error) => {
-        console.log(error);
-      })}
+      onSubmit={handleSubmit(onFormSubmit)}
       className="flex h-full w-full flex-col"
     >
       <DialogHeader className="px-6 pt-6">

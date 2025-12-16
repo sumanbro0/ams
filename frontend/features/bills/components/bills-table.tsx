@@ -30,6 +30,7 @@ import { BillSchema } from "@/client";
 import { useDeleteBillMutation, useMarkBillAsUnpaidMutation } from "../use-api";
 import { toast } from "sonner";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { usePermissionCheck } from "@/hooks/use-permissions";
 
 export type BillsTableProps = {
   bills: BillSchema[];
@@ -38,6 +39,9 @@ export type BillsTableProps = {
 };
 
 export function BillsTable({ bills, onEdit, onMarkAsPaid }: BillsTableProps) {
+  const { hasPermission } = usePermissionCheck();
+  const canEdit = hasPermission("billing.change_bill") || hasPermission("change_bill");
+  const canDelete = hasPermission("billing.delete_bill") || hasPermission("delete_bill");
   const hasResults = bills.length > 0;
   const deleteMutation = useDeleteBillMutation();
   const markAsUnpaidMutation = useMarkBillAsUnpaidMutation();
@@ -175,35 +179,43 @@ export function BillsTable({ bills, onEdit, onMarkAsPaid }: BillsTableProps) {
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => onEdit(bill)}>
-                            <FileText className="mr-2 h-4 w-4" />
-                            Edit Bill
-                          </DropdownMenuItem>
-                          {(bill.status === "unpaid" ||
-                            bill.status === "overdue") && (
-                            <DropdownMenuItem
-                              onClick={() => onMarkAsPaid(bill)}
-                            >
-                              <CheckCircle className="mr-2 h-4 w-4" />
-                              Mark as Paid
-                            </DropdownMenuItem>
+                          {canEdit && (
+                            <>
+                              <DropdownMenuItem onClick={() => onEdit(bill)}>
+                                <FileText className="mr-2 h-4 w-4" />
+                                Edit Bill
+                              </DropdownMenuItem>
+                              {(bill.status === "unpaid" ||
+                                bill.status === "overdue") && (
+                                <DropdownMenuItem
+                                  onClick={() => onMarkAsPaid(bill)}
+                                >
+                                  <CheckCircle className="mr-2 h-4 w-4" />
+                                  Mark as Paid
+                                </DropdownMenuItem>
+                              )}
+                              {bill.status === "paid" && (
+                                <DropdownMenuItem
+                                  onClick={() => handleMarkAsUnpaidClick(bill)}
+                                >
+                                  <XCircle className="mr-2 h-4 w-4" />
+                                  Mark as Unpaid
+                                </DropdownMenuItem>
+                              )}
+                            </>
                           )}
-                          {bill.status === "paid" && (
-                            <DropdownMenuItem
-                              onClick={() => handleMarkAsUnpaidClick(bill)}
-                            >
-                              <XCircle className="mr-2 h-4 w-4" />
-                              Mark as Unpaid
-                            </DropdownMenuItem>
+                          {canDelete && (
+                            <>
+                              {canEdit && <DropdownMenuSeparator />}
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => handleDeleteClick(bill)}
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            </>
                           )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => handleDeleteClick(bill)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

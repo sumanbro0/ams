@@ -16,6 +16,10 @@ export type TokenSchema = {
      * Refresh
      */
     refresh: string;
+    /**
+     * Permissions
+     */
+    permissions?: Array<string>;
 };
 
 /**
@@ -53,6 +57,11 @@ export type RefreshSchema = {
 };
 
 /**
+ * Role
+ */
+export type Role = 'ACCOUNTANT' | 'MANAGER' | 'CUSTOMER';
+
+/**
  * UserProfileSchema
  */
 export type UserProfileSchema = {
@@ -60,14 +69,11 @@ export type UserProfileSchema = {
      * Id
      */
     id: number;
-    /**
-     * Role
-     */
-    role: string;
+    role: Role;
     /**
      * Avatar
      */
-    avatar: string;
+    avatar?: string | null;
 };
 
 /**
@@ -94,7 +100,11 @@ export type UserSchema = {
      * Last Name
      */
     last_name: string;
-    userprofile: UserProfileSchema;
+    userprofile?: UserProfileSchema | null;
+    /**
+     * Permissions
+     */
+    permissions?: Array<string>;
 };
 
 /**
@@ -203,6 +213,16 @@ export type SuccessSchemaIdSchema = {
      */
     detail: string;
     data: IdSchema;
+};
+
+/**
+ * ForbiddenSchema
+ */
+export type ForbiddenSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
 };
 
 /**
@@ -751,7 +771,7 @@ export type ApproveableTransactionReadSchema = {
      */
     updated_at: string;
     approval_info?: TransactionApproveInfoReadSchema | null;
-    created_by?: UserSchema | null;
+    created_by?: SimpleTransactionUserSchema | null;
 };
 
 /**
@@ -769,6 +789,40 @@ export type PagedApproveableTransactionReadSchema = {
 };
 
 /**
+ * SimpleTransactionUserProfileSchema
+ */
+export type SimpleTransactionUserProfileSchema = {
+    role?: Role | null;
+};
+
+/**
+ * SimpleTransactionUserSchema
+ */
+export type SimpleTransactionUserSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Email
+     */
+    email: string;
+    userprofile?: SimpleTransactionUserProfileSchema | null;
+};
+
+/**
  * TransactionApproveInfoReadSchema
  */
 export type TransactionApproveInfoReadSchema = {
@@ -780,7 +834,7 @@ export type TransactionApproveInfoReadSchema = {
      * Is Approved
      */
     is_approved: boolean;
-    reviewed_by?: UserSchema | null;
+    reviewed_by?: SimpleTransactionUserSchema | null;
     /**
      * Reviewed At
      */
@@ -1081,6 +1135,10 @@ export type InvoiceOutSchema = {
      */
     customer_name: string;
     /**
+     * Email
+     */
+    email?: string | null;
+    /**
      * Issue Date
      */
     issue_date: string;
@@ -1148,6 +1206,10 @@ export type InvoiceCreateSchema = {
      * Customer Name
      */
     customer_name: string;
+    /**
+     * Email
+     */
+    email?: string | null;
     /**
      * Issue Date
      */
@@ -1226,6 +1288,10 @@ export type InvoiceUpdateSchema = {
      */
     customer_name?: string | null;
     /**
+     * Email
+     */
+    email?: string | null;
+    /**
      * Issue Date
      */
     issue_date?: string | null;
@@ -1262,7 +1328,185 @@ export type InvoiceReminderInfo = {
     /**
      * Message
      */
+    message?: string | null;
+};
+
+/**
+ * InvoiceReminderOutSchema
+ */
+export type InvoiceReminderOutSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Invoice Id
+     */
+    invoice_id: number;
+    /**
+     * Sent To
+     */
+    sent_to: string;
+    /**
+     * Message
+     */
     message: string;
+    /**
+     * Sent At
+     */
+    sent_at: string;
+    sent_by?: UserSchema | null;
+};
+
+/**
+ * SuccessSchema[NoneType]
+ */
+export type SuccessSchemaNoneType = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Data
+     */
+    data: null;
+};
+
+/**
+ * ActivityLogSchema
+ */
+export type ActivityLogSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Action
+     */
+    action: string;
+    /**
+     * Entity
+     */
+    entity: string;
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Is Success
+     */
+    is_success: boolean;
+    /**
+     * Is Read
+     */
+    is_read: boolean;
+    /**
+     * Details
+     */
+    details: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    user?: SimpleUserSchema | null;
+};
+
+/**
+ * AlertSchema
+ */
+export type AlertSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Message
+     */
+    message: string;
+    severity: SeverityChoices;
+    /**
+     * Is Read
+     */
+    is_read: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    user?: SimpleUserSchema | null;
+};
+
+/**
+ * MonitorLogSchema
+ */
+export type MonitorLogSchema = {
+    /**
+     * Alerts
+     */
+    alerts: Array<AlertSchema>;
+    /**
+     * Activity Logs
+     */
+    activity_logs: Array<ActivityLogSchema>;
+};
+
+/**
+ * SeverityChoices
+ */
+export type SeverityChoices = 'INFO' | 'WARNING' | 'CRITICAL';
+
+/**
+ * SimpleUserSchema
+ */
+export type SimpleUserSchema = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+};
+
+/**
+ * CountsSchema
+ */
+export type CountsSchema = {
+    /**
+     * Pending Approvals
+     */
+    pending_approvals: number;
+    /**
+     * Unread Alerts
+     */
+    unread_alerts: number;
+};
+
+/**
+ * SuccessSchema[CountsSchema]
+ */
+export type SuccessSchemaCountsSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: CountsSchema;
 };
 
 export type LoginData = {
@@ -1377,6 +1621,15 @@ export type CreateBillData = {
     url: '/api/billing/';
 };
 
+export type CreateBillErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type CreateBillError = CreateBillErrors[keyof CreateBillErrors];
+
 export type CreateBillResponses = {
     /**
      * OK
@@ -1414,6 +1667,15 @@ export type MarkBillAsPaidData = {
     url: '/api/billing/{id}/mark-paid';
 };
 
+export type MarkBillAsPaidErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type MarkBillAsPaidError = MarkBillAsPaidErrors[keyof MarkBillAsPaidErrors];
+
 export type MarkBillAsPaidResponses = {
     /**
      * OK
@@ -1434,6 +1696,15 @@ export type DeleteBillData = {
     query?: never;
     url: '/api/billing/{id}';
 };
+
+export type DeleteBillErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type DeleteBillError = DeleteBillErrors[keyof DeleteBillErrors];
 
 export type DeleteBillResponses = {
     /**
@@ -1456,6 +1727,15 @@ export type UpdateBillData = {
     url: '/api/billing/{id}';
 };
 
+export type UpdateBillErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type UpdateBillError = UpdateBillErrors[keyof UpdateBillErrors];
+
 export type UpdateBillResponses = {
     /**
      * OK
@@ -1476,6 +1756,15 @@ export type MarkBillAsUnpaidData = {
     query?: never;
     url: '/api/billing/{id}/mark-unpaid';
 };
+
+export type MarkBillAsUnpaidErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type MarkBillAsUnpaidError = MarkBillAsUnpaidErrors[keyof MarkBillAsUnpaidErrors];
 
 export type MarkBillAsUnpaidResponses = {
     /**
@@ -1541,6 +1830,15 @@ export type CreateTransactionData = {
     url: '/api/transaction/';
 };
 
+export type CreateTransactionErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type CreateTransactionError = CreateTransactionErrors[keyof CreateTransactionErrors];
+
 export type CreateTransactionResponses = {
     /**
      * OK
@@ -1565,6 +1863,15 @@ export type GetReportData = {
     };
     url: '/api/transaction/report';
 };
+
+export type GetReportErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type GetReportError = GetReportErrors[keyof GetReportErrors];
 
 export type GetReportResponses = {
     /**
@@ -1649,6 +1956,15 @@ export type DeleteTransactionData = {
     url: '/api/transaction/{id}';
 };
 
+export type DeleteTransactionErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type DeleteTransactionError = DeleteTransactionErrors[keyof DeleteTransactionErrors];
+
 export type DeleteTransactionResponses = {
     /**
      * OK
@@ -1679,6 +1995,15 @@ export type UpdateTransactionData = {
     url: '/api/transaction/{id}';
 };
 
+export type UpdateTransactionErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type UpdateTransactionError = UpdateTransactionErrors[keyof UpdateTransactionErrors];
+
 export type UpdateTransactionResponses = {
     /**
      * OK
@@ -1699,6 +2024,15 @@ export type ApproveTransactionData = {
     query?: never;
     url: '/api/transaction/{id}/approve';
 };
+
+export type ApproveTransactionErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type ApproveTransactionError = ApproveTransactionErrors[keyof ApproveTransactionErrors];
 
 export type ApproveTransactionResponses = {
     /**
@@ -1750,6 +2084,15 @@ export type CreateAccountData = {
     url: '/api/account/';
 };
 
+export type CreateAccountErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type CreateAccountError = CreateAccountErrors[keyof CreateAccountErrors];
+
 export type CreateAccountResponses = {
     /**
      * Created
@@ -1784,6 +2127,15 @@ export type GetAccountSummaryData = {
     url: '/api/account/summary';
 };
 
+export type GetAccountSummaryErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type GetAccountSummaryError = GetAccountSummaryErrors[keyof GetAccountSummaryErrors];
+
 export type GetAccountSummaryResponses = {
     /**
      * OK
@@ -1805,6 +2157,15 @@ export type DeleteAccountData = {
     url: '/api/account/{id}';
 };
 
+export type DeleteAccountErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
 export type DeleteAccountResponses = {
     /**
      * No Content
@@ -1825,6 +2186,15 @@ export type UpdateAccountData = {
     query?: never;
     url: '/api/account/{id}';
 };
+
+export type UpdateAccountErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type UpdateAccountError = UpdateAccountErrors[keyof UpdateAccountErrors];
 
 export type UpdateAccountResponses = {
     /**
@@ -1872,6 +2242,15 @@ export type CreateInvoiceData = {
     url: '/api/invoice/';
 };
 
+export type CreateInvoiceErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type CreateInvoiceError = CreateInvoiceErrors[keyof CreateInvoiceErrors];
+
 export type CreateInvoiceResponses = {
     /**
      * OK
@@ -1893,12 +2272,27 @@ export type DeleteInvoiceData = {
     url: '/api/invoice/{invoice_id}';
 };
 
+export type DeleteInvoiceErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type DeleteInvoiceError = DeleteInvoiceErrors[keyof DeleteInvoiceErrors];
+
 export type DeleteInvoiceResponses = {
     /**
+     * Response
+     *
      * OK
      */
-    200: unknown;
+    200: {
+        [key: string]: unknown;
+    };
 };
+
+export type DeleteInvoiceResponse = DeleteInvoiceResponses[keyof DeleteInvoiceResponses];
 
 export type GetInvoiceData = {
     body?: never;
@@ -1911,6 +2305,15 @@ export type GetInvoiceData = {
     query?: never;
     url: '/api/invoice/{invoice_id}';
 };
+
+export type GetInvoiceErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type GetInvoiceError = GetInvoiceErrors[keyof GetInvoiceErrors];
 
 export type GetInvoiceResponses = {
     /**
@@ -1933,6 +2336,15 @@ export type UpdateInvoiceData = {
     url: '/api/invoice/{invoice_id}';
 };
 
+export type UpdateInvoiceErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type UpdateInvoiceError = UpdateInvoiceErrors[keyof UpdateInvoiceErrors];
+
 export type UpdateInvoiceResponses = {
     /**
      * OK
@@ -1953,6 +2365,15 @@ export type MarkInvoiceAsPaidData = {
     query?: never;
     url: '/api/invoice/{invoice_id}/mark-paid';
 };
+
+export type MarkInvoiceAsPaidErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type MarkInvoiceAsPaidError = MarkInvoiceAsPaidErrors[keyof MarkInvoiceAsPaidErrors];
 
 export type MarkInvoiceAsPaidResponses = {
     /**
@@ -1975,6 +2396,15 @@ export type MarkInvoiceAsUnpaidData = {
     url: '/api/invoice/{invoice_id}/mark-unpaid';
 };
 
+export type MarkInvoiceAsUnpaidErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type MarkInvoiceAsUnpaidError = MarkInvoiceAsUnpaidErrors[keyof MarkInvoiceAsUnpaidErrors];
+
 export type MarkInvoiceAsUnpaidResponses = {
     /**
      * OK
@@ -1985,7 +2415,16 @@ export type MarkInvoiceAsUnpaidResponses = {
 export type MarkInvoiceAsUnpaidResponse = MarkInvoiceAsUnpaidResponses[keyof MarkInvoiceAsUnpaidResponses];
 
 export type SendPaymentReminderData = {
-    body: InvoiceReminderInfo;
+    /**
+     * MultiPartBodyParams
+     */
+    body: {
+        /**
+         * Attachment
+         */
+        attachment?: Blob | File;
+        payload: InvoiceReminderInfo;
+    };
     path: {
         /**
          * Invoice Id
@@ -1995,6 +2434,15 @@ export type SendPaymentReminderData = {
     query?: never;
     url: '/api/invoice/{invoice_id}/send-reminder';
 };
+
+export type SendPaymentReminderErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type SendPaymentReminderError = SendPaymentReminderErrors[keyof SendPaymentReminderErrors];
 
 export type SendPaymentReminderResponses = {
     /**
@@ -2022,6 +2470,15 @@ export type UpdateInvoiceStatusData = {
     url: '/api/invoice/{invoice_id}/status';
 };
 
+export type UpdateInvoiceStatusErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type UpdateInvoiceStatusError = UpdateInvoiceStatusErrors[keyof UpdateInvoiceStatusErrors];
+
 export type UpdateInvoiceStatusResponses = {
     /**
      * OK
@@ -2030,3 +2487,245 @@ export type UpdateInvoiceStatusResponses = {
 };
 
 export type UpdateInvoiceStatusResponse = UpdateInvoiceStatusResponses[keyof UpdateInvoiceStatusResponses];
+
+export type ListInvoiceRemindersData = {
+    body?: never;
+    path: {
+        /**
+         * Invoice Id
+         */
+        invoice_id: number;
+    };
+    query?: never;
+    url: '/api/invoice/{invoice_id}/reminders';
+};
+
+export type ListInvoiceRemindersErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type ListInvoiceRemindersError = ListInvoiceRemindersErrors[keyof ListInvoiceRemindersErrors];
+
+export type ListInvoiceRemindersResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<InvoiceReminderOutSchema>;
+};
+
+export type ListInvoiceRemindersResponse = ListInvoiceRemindersResponses[keyof ListInvoiceRemindersResponses];
+
+export type CheckAlertsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/monitor/check-alerts';
+};
+
+export type CheckAlertsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type CheckAlertsError = CheckAlertsErrors[keyof CheckAlertsErrors];
+
+export type CheckAlertsResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaNoneType;
+};
+
+export type CheckAlertsResponse = CheckAlertsResponses[keyof CheckAlertsResponses];
+
+export type GetMonitorLogsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/monitor/';
+};
+
+export type GetMonitorLogsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type GetMonitorLogsError = GetMonitorLogsErrors[keyof GetMonitorLogsErrors];
+
+export type GetMonitorLogsResponses = {
+    /**
+     * OK
+     */
+    200: MonitorLogSchema;
+};
+
+export type GetMonitorLogsResponse = GetMonitorLogsResponses[keyof GetMonitorLogsResponses];
+
+export type MarkAllAlertsAsReadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/monitor/mark-all-alerts-as-read';
+};
+
+export type MarkAllAlertsAsReadErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type MarkAllAlertsAsReadError = MarkAllAlertsAsReadErrors[keyof MarkAllAlertsAsReadErrors];
+
+export type MarkAllAlertsAsReadResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaNoneType;
+};
+
+export type MarkAllAlertsAsReadResponse = MarkAllAlertsAsReadResponses[keyof MarkAllAlertsAsReadResponses];
+
+export type MarkAllActivityLogsAsReadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/monitor/mark-all-activity-logs-as-read';
+};
+
+export type MarkAllActivityLogsAsReadErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type MarkAllActivityLogsAsReadError = MarkAllActivityLogsAsReadErrors[keyof MarkAllActivityLogsAsReadErrors];
+
+export type MarkAllActivityLogsAsReadResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaNoneType;
+};
+
+export type MarkAllActivityLogsAsReadResponse = MarkAllActivityLogsAsReadResponses[keyof MarkAllActivityLogsAsReadResponses];
+
+export type MarkAlertAsReadData = {
+    body?: never;
+    path: {
+        /**
+         * Alert Id
+         */
+        alert_id: number;
+    };
+    query?: never;
+    url: '/api/monitor/alert/{alert_id}';
+};
+
+export type MarkAlertAsReadErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type MarkAlertAsReadError = MarkAlertAsReadErrors[keyof MarkAlertAsReadErrors];
+
+export type MarkAlertAsReadResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaIdSchema;
+};
+
+export type MarkAlertAsReadResponse = MarkAlertAsReadResponses[keyof MarkAlertAsReadResponses];
+
+export type MarkActivityLogAsReadData = {
+    body?: never;
+    path: {
+        /**
+         * Activity Log Id
+         */
+        activity_log_id: number;
+    };
+    query?: never;
+    url: '/api/monitor/activity-log/{activity_log_id}';
+};
+
+export type MarkActivityLogAsReadErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type MarkActivityLogAsReadError = MarkActivityLogAsReadErrors[keyof MarkActivityLogAsReadErrors];
+
+export type MarkActivityLogAsReadResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaIdSchema;
+};
+
+export type MarkActivityLogAsReadResponse = MarkActivityLogAsReadResponses[keyof MarkActivityLogAsReadResponses];
+
+export type ClearAllAlertsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/monitor/clear-all-alerts';
+};
+
+export type ClearAllAlertsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type ClearAllAlertsError = ClearAllAlertsErrors[keyof ClearAllAlertsErrors];
+
+export type ClearAllAlertsResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaNoneType;
+};
+
+export type ClearAllAlertsResponse = ClearAllAlertsResponses[keyof ClearAllAlertsResponses];
+
+export type GetCountsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/counts';
+};
+
+export type GetCountsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type GetCountsError = GetCountsErrors[keyof GetCountsErrors];
+
+export type GetCountsResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaCountsSchema;
+};
+
+export type GetCountsResponse = GetCountsResponses[keyof GetCountsResponses];

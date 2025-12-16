@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   CheckCircle,
+  Download,
   FileText,
   MoreHorizontal,
   Send,
@@ -28,6 +29,9 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { InvoiceStatusBadge } from "./invoice-status-badge";
 import { formatCurrency } from "@/lib/utils";
 import { InvoiceOutSchema } from "@/client";
+import { usePermissionCheck } from "@/hooks/use-permissions";
+import { downloadInvoicePDF } from "../utils/pdf-download";
+import { toast } from "sonner";
 
 export type InvoicesTableProps = {
   invoices: InvoiceOutSchema[];
@@ -46,6 +50,11 @@ export function InvoicesTable({
   onCancel,
   onDelete,
 }: InvoicesTableProps) {
+  const { hasPermission } = usePermissionCheck();
+  const canEdit =
+    hasPermission("billing.change_invoice") || hasPermission("change_invoice");
+  const canDelete =
+    hasPermission("billing.delete_invoice") || hasPermission("delete_invoice");
   const hasResults = invoices.length > 0;
 
   return (
@@ -124,8 +133,32 @@ export function InvoicesTable({
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
 
+                        {/* Download PDF - available for all invoices */}
+                        <DropdownMenuItem
+                          onClick={async () => {
+                            try {
+                              await downloadInvoicePDF(invoice);
+                              toast.success(
+                                "Invoice PDF downloaded successfully"
+                              );
+                            } catch (error) {
+                              toast.error(
+                                error instanceof Error
+                                  ? error.message
+                                  : "Failed to download invoice PDF"
+                              );
+                            }
+                          }}
+                        >
+                          <Download className="mr-2 h-4 w-4" />
+                          Download PDF
+                        </DropdownMenuItem>
+
+                        <DropdownMenuSeparator />
+
                         {/* Edit is always available except for paid/cancelled */}
-                        {invoice.status !== "paid" &&
+                        {canEdit &&
+                          invoice.status !== "paid" &&
                           invoice.status !== "cancelled" && (
                             <DropdownMenuItem onClick={() => onEdit(invoice)}>
                               <FileText className="mr-2 h-4 w-4" />
@@ -134,7 +167,8 @@ export function InvoicesTable({
                           )}
 
                         {/* Send Reminder - only for sent or overdue invoices */}
-                        {invoice.status !== "paid" &&
+                        {canEdit &&
+                          invoice.status !== "paid" &&
                           invoice.status !== "cancelled" && (
                             <DropdownMenuItem
                               onClick={() => onSendReminder(invoice)}
@@ -145,7 +179,8 @@ export function InvoicesTable({
                           )}
 
                         {/* Mark as Paid - only for sent or overdue invoices */}
-                        {invoice.status !== "paid" &&
+                        {canEdit &&
+                          invoice.status !== "paid" &&
                           invoice.status !== "cancelled" && (
                             <DropdownMenuItem
                               onClick={() => onMarkAsPaid(invoice)}
@@ -156,13 +191,14 @@ export function InvoicesTable({
                           )}
 
                         {/* Separator before destructive actions */}
-                        {invoice.status !== "paid" &&
-                          invoice.status !== "cancelled" && (
-                            <DropdownMenuSeparator />
-                          )}
+                        {canEdit &&
+                          invoice.status !== "paid" &&
+                          invoice.status !== "cancelled" &&
+                          canDelete && <DropdownMenuSeparator />}
 
                         {/* Cancel Invoice - not available for already cancelled or paid */}
-                        {invoice.status !== "cancelled" &&
+                        {canEdit &&
+                          invoice.status !== "cancelled" &&
                           invoice.status !== "paid" && (
                             <DropdownMenuItem
                               onClick={() => onCancel(invoice)}
@@ -174,13 +210,15 @@ export function InvoicesTable({
                           )}
 
                         {/* Delete is always available */}
-                        <DropdownMenuItem
-                          onClick={() => onDelete(invoice)}
-                          className="text-destructive focus:text-destructive"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete Invoice
-                        </DropdownMenuItem>
+                        {canDelete && (
+                          <DropdownMenuItem
+                            onClick={() => onDelete(invoice)}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete Invoice
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

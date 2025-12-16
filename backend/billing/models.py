@@ -1,6 +1,7 @@
 from django.db import models
 from transaction.models import Transaction
 from django.utils import timezone
+from django.contrib.auth.models import User
 
 # Create your models here.
 class BillStatus(models.TextChoices):
@@ -32,6 +33,12 @@ class Bill(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['status']),
+            models.Index(fields=['-updated_at','-created_at']),
+        ]
+
     def __str__(self):
         return f"{self.bill_number} - {self.vendor_name}"
 
@@ -41,6 +48,7 @@ class Bill(models.Model):
 class Invoice(models.Model):
     invoice_number = models.CharField(max_length=100, unique=True)
     customer_name = models.CharField(max_length=255)
+    email = models.EmailField(blank=True, null=True)
     issue_date = models.DateField()
     due_date = models.DateField()
     invoice_items = models.JSONField()
@@ -53,7 +61,30 @@ class Invoice(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['status']),
+            models.Index(fields=['-updated_at','-created_at']),
+        ]
+
 
     @property
     def is_overdue(self):
         return self.status != InvoiceStatus.PAID and self.due_date < timezone.now().date()
+
+
+class InvoiceReminder(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='reminders')
+    sent_to = models.EmailField()
+    message = models.TextField()
+    sent_at = models.DateTimeField(auto_now_add=True)
+    sent_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+
+    class Meta:
+        ordering = ['-sent_at']
+        indexes = [
+            models.Index(fields=['invoice', '-sent_at']),
+        ]
+
+    def __str__(self):
+        return f"Reminder for {self.invoice.invoice_number} sent to {self.sent_to} on {self.sent_at}"

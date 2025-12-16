@@ -7,9 +7,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SendReminderForm } from "./send-reminder-form";
-import { toast } from "sonner";
 import type { InvoiceOutSchema } from "@/client";
-import { useSendReminderMutation } from "../use-api";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 type SendReminderModalProps = {
   open: boolean;
@@ -22,44 +21,21 @@ export function SendReminderModal({
   onOpenChange,
   invoice,
 }: SendReminderModalProps) {
-  const sendReminderMutation = useSendReminderMutation();
-
-  const handleSendReminder = (data: { reminderType: string }) => {
-    if (!invoice) return;
-
-    sendReminderMutation.mutate(
-      {
-        id: Number(invoice.id),
-        message: data.reminderType === "email" ? "Email" : "SMS",
-      },
-      {
-        onSuccess: () => {
-          toast.success(
-            `${
-              data.reminderType === "email" ? "Email" : "SMS"
-            } reminder sent to ${invoice.customer_name}`
-          );
-          onOpenChange(false);
-        },
-        onError: (error) => {
-          toast.error(error.message || "Failed to send reminder");
-        },
-      }
-    );
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="min-w-3xl max-h-[calc(100vh-100px)] flex flex-col p-0">
+        <DialogHeader className="px-6 pt-6 pb-4 shrink-0">
           <DialogTitle>Send Payment Reminder</DialogTitle>
         </DialogHeader>
 
-        <SendReminderForm
-          invoice={invoice}
-          onSend={handleSendReminder}
-          onCancel={() => onOpenChange(false)}
-        />
+        <ScrollArea className=" px-6 h-[calc(100svh-200px)]">
+          <div className="pr-4">
+            <SendReminderForm
+              invoice={invoice}
+              onCancel={() => onOpenChange(false)}
+            />
+          </div>
+        </ScrollArea>
       </DialogContent>
     </Dialog>
   );

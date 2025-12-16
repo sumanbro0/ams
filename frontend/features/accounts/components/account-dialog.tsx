@@ -38,7 +38,9 @@ export function AccountDialog({
   onOpenChange,
   account,
 }: AccountDialogProps) {
-  const [formData, setFormData] = useState<Omit<AccountSchema, "id">>({
+  const [formData, setFormData] = useState<
+    Omit<AccountSchema, "id" | "balance">
+  >({
     name: "",
     number: "",
     account_type: "ASSET",
@@ -184,7 +186,7 @@ export function AccountDialog({
                 Account Type <span className="text-destructive">*</span>
               </Label>
               <Select
-                value={formData.account_type.toLowerCase() || "asset"}
+                value={formData.account_type || "ASSET"}
                 onValueChange={(value: AccountTypeChoices) =>
                   setFormData({ ...formData, account_type: value })
                 }
@@ -193,10 +195,10 @@ export function AccountDialog({
                   <SelectValue placeholder="Select an account type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="asset">Asset</SelectItem>
-                  <SelectItem value="liability">Liability</SelectItem>
-                  <SelectItem value="income">Income</SelectItem>
-                  <SelectItem value="expense">Expense</SelectItem>
+                  <SelectItem value="ASSET">Asset</SelectItem>
+                  <SelectItem value="LIABILITY">Liability</SelectItem>
+                  <SelectItem value="INCOME">Income</SelectItem>
+                  <SelectItem value="EXPENSE">Expense</SelectItem>
                 </SelectContent>
               </Select>
             </div>

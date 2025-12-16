@@ -24,29 +24,31 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-ud76rki#xhwwh$dz2e4=r#8ly!03l=6iw5vev@8*01fe#uobco'
+SECRET_KEY = config('SECRET_KEY', default='django-insecure-ud76rki#xhwwh$dz2e4=r#8ly!03l=6iw5vev@8*01fe#uobco')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config('DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = []
-# Allow specific origins
+# ALLOWED_HOSTS = []
+# # Allow specific origins
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
+    "https://ams-one-eta.vercel.app"
 ]
+ALLOWED_HOSTS = ['*', 'ams-one-eta.vercel.app']  # Or specific Railway domain
+CSRF_TRUSTED_ORIGINS = ['https://*.up.railway.app', 'https://ams-one-eta.vercel.app']
+
 
 # # Or allow all (dev only!)
 # CORS_ALLOW_ALL_ORIGINS = True
 
-# # If you need credentials
-# CORS_ALLOW_CREDENTIALS = True
 
 # Application definition
 
 INSTALLED_APPS = [
-    # "unfold",  # Before django.contrib.admin
-    # "unfold.contrib.filters",  # Optional: advanced filters
-    # "unfold.contrib.forms",  # Optional: better forms
+    "unfold",  # Before django.contrib.admin
+    "unfold.contrib.filters",  # Optional: advanced filters
+    "unfold.contrib.forms",  # Optional: better forms
     # "unfold.contrib.import_export",  # Optional: if using import_export
     'corsheaders',
     'django.contrib.admin',
@@ -60,11 +62,13 @@ INSTALLED_APPS = [
     'transaction',
     'account',
     'rest_framework_simplejwt',
+    'monitor',
 ]
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -73,6 +77,12 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'ninja.compatibility.files.fix_request_files_middleware',
 ]
+# settings.py
+if DEBUG:
+    MIDDLEWARE.insert(0, 'silk.middleware.SilkyMiddleware')
+    INSTALLED_APPS.append('silk')
+
+
 
 ROOT_URLCONF = 'core.urls'
 
@@ -116,6 +126,25 @@ DATABASES = {
 }
 
 
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    }
+}
+
+
+"""
+If you want to use Redis for caching, uncomment the following configuration
+and ensure you have a Redis server running.
+"""
+
+# CACHES = {
+#     'default': {
+#         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+#         'LOCATION': 'redis://127.0.0.1:6379/1',
+#     }
+# }
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
@@ -151,6 +180,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 STATIC_URL = '/static/'
 # STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
@@ -160,12 +191,27 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Pusher Configuration
+PUSHER_APP_ID = config('PUSHER_APP_ID', default='')
+PUSHER_KEY = config('PUSHER_KEY', default='')
+PUSHER_SECRET = config('PUSHER_SECRET', default='')
+PUSHER_CLUSTER = config('PUSHER_CLUSTER', default='ap1')
+
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=1),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
 }
+
+# Email Configuration
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = config('EMAIL_HOST', default='smtp.gmail.com')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default=EMAIL_HOST_USER)
 
 
 
@@ -191,36 +237,87 @@ UNFOLD = {
 
 
     "SIDEBAR": {
-    "show_search": True,
-    "show_all_applications": True,
-    "navigation": [
+        "show_search": True,
+        "show_all_applications": False,
+        "navigation": [
             {
-                "title": _("Navigation"),
+                "title": _("Main"),
                 "separator": True,
                 "items": [
                     {
                         "title": _("Dashboard"),
                         "icon": "dashboard",
                         "link": reverse_lazy("admin:index"),
+                        "badge": "home",
                     },
+                ],
+            },
+            {
+                "title": _("Security & Users"),
+                "separator": True,
+                "items": [
                     {
                         "title": _("User Profiles"),
                         "icon": "person",
                         "link": reverse_lazy("admin:security_userprofile_changelist"),
                     },
+                    {
+                        "title": _("Roles"),
+                        "icon": "group",
+                        "link": reverse_lazy("admin:auth_group_changelist"),
+                    },
                 ],
             },
-            # {
-            #     "title": _("Administration"),
-            #     "separator": True,
-            #     "items": [
-            #         {
-            #             "title": _("Activity Logs"),
-            #             "icon": "history",
-            #             "link": reverse_lazy("admin:admin_logentry_changelist"),
-            #         },
-            #     ],
-            # },
+            {
+                "title": _("Financial Management"),
+                "separator": True,
+                "items": [
+                    {
+                        "title": _("Accounts"),
+                        "icon": "account_balance",
+                        "link": reverse_lazy("admin:account_account_changelist"),
+                    },
+                    {
+                        "title": _("Transactions"),
+                        "icon": "swap_horiz",
+                        "link": reverse_lazy("admin:transaction_transaction_changelist"),
+                    },
+                    {
+                        "title": _("Bills"),
+                        "icon": "receipt",
+                        "link": reverse_lazy("admin:billing_bill_changelist"),
+                    },
+                    {
+                        "title": _("Invoices"),
+                        "icon": "description",
+                        "link": reverse_lazy("admin:billing_invoice_changelist"),
+                    },
+                    {
+                        "title": _("Payments"),
+                        "icon": "payment",
+                        "link": reverse_lazy("admin:billing_paymentdetails_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": _("Monitoring"),
+                "separator": True,
+                "items": [
+                    {
+                        "title": _("Activity Logs"),
+                        "icon": "history",
+                        "link": reverse_lazy("admin:monitor_activitylog_changelist"),
+                    },
+                    {
+                        "title": _("Alerts"),
+                        "icon": "notifications",
+                        "link": reverse_lazy("admin:monitor_alert_changelist"),
+                    },
+                ],
+            },
         ],
     },
 }
+
+
+LARGE_TRANSACTION_THRESHOLD = config('LARGE_TRANSACTION_THRESHOLD', default=20000, cast=int)

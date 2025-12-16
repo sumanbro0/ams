@@ -7,7 +7,7 @@ import { BillsHeader } from "./bills-header";
 import { BillsFilters, BillsFiltersState } from "./bills-filters";
 import { BillsTable } from "./bills-table";
 import { BillsSummary } from "./bills-summary";
-import { useGetBillsQuery } from "../use-api";
+import { useBillsPusher, useGetBillsQuery } from "../use-api";
 import { BillsTableSkeleton, BillsSummarySkeleton } from "./bills-skeleton";
 import { Button } from "@/components/ui/button";
 import { BillModal } from "./bills-modal";
@@ -53,6 +53,7 @@ const BillsDataSection = memo(function BillsDataSection({
   const totalPages = totalCount > 0 ? Math.ceil(totalCount / pageSize) : 1;
   const hasPreviousPage = page > 1;
   const hasNextPage = page < totalPages;
+  useBillsPusher();
 
   return (
     <>

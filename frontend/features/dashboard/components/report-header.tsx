@@ -20,6 +20,7 @@ interface ReportHeaderProps {
   onGenerate: (dateRange: { from: string; to: string }) => void;
   isGenerating?: boolean;
   initialDateRange?: { from: string; to: string };
+  canExport?: boolean;
 }
 
 export function ReportHeader({
@@ -28,6 +29,7 @@ export function ReportHeader({
   onGenerate,
   isGenerating = false,
   initialDateRange,
+  canExport = true,
 }: ReportHeaderProps) {
   const [date, setDate] = React.useState<DateRange | undefined>(() => {
     if (initialDateRange) {
@@ -109,14 +111,16 @@ export function ReportHeader({
           )}
           {isGenerating ? "Generating..." : "Generate"}
         </Button>
-        <Button onClick={onExport} disabled={isExporting}>
-          {isExporting ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="mr-2 h-4 w-4" />
-          )}
-          {isExporting ? "Exporting..." : "Export PDF"}
-        </Button>
+        {canExport && (
+          <Button onClick={onExport} disabled={isExporting}>
+            {isExporting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="mr-2 h-4 w-4" />
+            )}
+            {isExporting ? "Exporting..." : "Export PDF"}
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -27,6 +27,7 @@ import {
   FileText,
 } from "lucide-react";
 import { ApproveableTransactionReadSchema, PaymentMethod } from "@/client";
+import { hasPermission, usePermissionCheck } from "@/hooks/use-permissions";
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: "Cash",
@@ -55,7 +56,10 @@ export function ApprovalsTable({
   onPreviewReceipt,
 }: ApprovalsTableProps) {
   const hasTransactions = transactions.length > 0;
-
+  const { hasPermission } = usePermissionCheck();
+  const canApproveReject =
+    hasPermission("transaction.add_approvalinfo") ||
+    hasPermission("transaction.change_approvalinfo");
   // Check if any transaction has approval_info (reviewed)
   const hasReviewedTransactions = transactions.some(
     (t) => t.approval_info !== null && t.approval_info !== undefined
@@ -254,7 +258,7 @@ export function ApprovalsTable({
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuSeparator />
-                      {isFinalized ? (
+                      {isFinalized || !canApproveReject ? (
                         <>
                           <DropdownMenuItem disabled className="opacity-50">
                             <CheckCircle className="mr-2 h-4 w-4 text-emerald-600" />

@@ -23,7 +23,6 @@ interface AccountSummaryCardProps {
 
 export function AccountSummaryCard({ data }: AccountSummaryCardProps) {
   const accounts = data ?? [];
-  console.log(accounts);
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
