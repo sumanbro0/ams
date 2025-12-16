@@ -44,8 +44,6 @@ def create_user_profile(sender, instance, created, **kwargs):
         )
     else:
         cache_key = f"user_{instance.id}"
-        keys=cache.keys(f"perm_{instance.id}_*")
-        cache.delete_many(keys)
         cache.delete(cache_key)
 
 
