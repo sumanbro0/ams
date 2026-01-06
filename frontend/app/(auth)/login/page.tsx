@@ -78,7 +78,7 @@ export default function LoginPage() {
                 <span className="text-white font-bold text-lg">𝐅𝐀</span>
               </div>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight">Forge FMS</h1>
+                <h1 className="text-2xl font-bold tracking-tight">Forge AMS</h1>
                 <p className="text-xs text-muted-foreground">
                   Financial Excellence
                 </p>

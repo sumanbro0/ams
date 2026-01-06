@@ -419,4 +419,3 @@ For other platforms (Netlify, AWS, etc.):
 - **Type errors**: Run `pnpm generate` to regenerate API client types
 
 
-
