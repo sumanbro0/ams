@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   CheckCircle,
+  Download,
   FileText,
   MoreHorizontal,
   Trash2,
@@ -28,6 +29,7 @@ import { BillStatusBadge } from "./bill-status-badge";
 import { cn, formatCurrency } from "@/lib/utils";
 import { BillSchema } from "@/client";
 import { useDeleteBillMutation, useMarkBillAsUnpaidMutation } from "../use-api";
+import { downloadBillPDF } from "../utils/pdf-download";
 import { toast } from "sonner";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { usePermissionCheck } from "@/hooks/use-permissions";
@@ -40,8 +42,10 @@ export type BillsTableProps = {
 
 export function BillsTable({ bills, onEdit, onMarkAsPaid }: BillsTableProps) {
   const { hasPermission } = usePermissionCheck();
-  const canEdit = hasPermission("billing.change_bill") || hasPermission("change_bill");
-  const canDelete = hasPermission("billing.delete_bill") || hasPermission("delete_bill");
+  const canEdit =
+    hasPermission("billing.change_bill") || hasPermission("change_bill");
+  const canDelete =
+    hasPermission("billing.delete_bill") || hasPermission("delete_bill");
   const hasResults = bills.length > 0;
   const deleteMutation = useDeleteBillMutation();
   const markAsUnpaidMutation = useMarkBillAsUnpaidMutation();
@@ -178,6 +182,28 @@ export function BillsTable({ bills, onEdit, onMarkAsPaid }: BillsTableProps) {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+
+                          <DropdownMenuItem
+                            onClick={async () => {
+                              try {
+                                await downloadBillPDF(bill);
+                                toast.success(
+                                  "Bill PDF downloaded successfully"
+                                );
+                              } catch (error) {
+                                toast.error(
+                                  error instanceof Error
+                                    ? error.message
+                                    : "Failed to download bill PDF"
+                                );
+                              }
+                            }}
+                          >
+                            <Download className="mr-2 h-4 w-4" />
+                            Download PDF
+                          </DropdownMenuItem>
+
                           <DropdownMenuSeparator />
                           {canEdit && (
                             <>
