@@ -239,7 +239,6 @@ export function useAccountsPusher() {
     "account.balance_updated",
     (payload) => {
       const updatedAccount = payload.data;
-
       queryClient.setQueriesData<PagedAccountReadSchema | null>(
         { queryKey: ["accounts"] },
         (oldData) => {
@@ -247,13 +246,16 @@ export function useAccountsPusher() {
           return {
             ...oldData,
             items: oldData.items.map((item) =>
-              item.id === updatedAccount.id ? updatedAccount : item
+              item.id === updatedAccount.id
+                ? { ...item, balance: updatedAccount.balance }
+                : item
             ),
           };
         }
       );
 
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["summary"] });
     }
   );
 

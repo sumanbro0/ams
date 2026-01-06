@@ -106,9 +106,7 @@ export function ApprovalsTable({
 
           {transactions.map((transaction) => {
             // Determine if transaction has approval info
-            const hasApprovalInfo =
-              transaction.approval_info !== null &&
-              transaction.approval_info !== undefined;
+            const hasApprovalInfo = !!transaction.approval_info;
             const isApproved =
               hasApprovalInfo &&
               transaction.approval_info?.is_approved === true;
