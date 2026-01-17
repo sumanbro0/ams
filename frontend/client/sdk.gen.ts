@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApproveTransactionData, ApproveTransactionErrors, ApproveTransactionResponses, CheckAlertsData, CheckAlertsErrors, CheckAlertsResponses, ClearAllAlertsData, ClearAllAlertsErrors, ClearAllAlertsResponses, CreateAccountData, CreateAccountErrors, CreateAccountResponses, CreateBillData, CreateBillErrors, CreateBillResponses, CreateInvoiceData, CreateInvoiceErrors, CreateInvoiceResponses, CreateTransactionData, CreateTransactionErrors, CreateTransactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteBillData, DeleteBillErrors, DeleteBillResponses, DeleteInvoiceData, DeleteInvoiceErrors, DeleteInvoiceResponses, DeleteTransactionData, DeleteTransactionErrors, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryErrors, GetAccountSummaryResponses, GetApproveableTransactionsData, GetApproveableTransactionsResponses, GetBillsData, GetBillsResponses, GetBillSummaryData, GetBillSummaryResponses, GetCountsData, GetCountsErrors, GetCountsResponses, GetInvoiceData, GetInvoiceErrors, GetInvoiceResponses, GetMeData, GetMeErrors, GetMeResponses, GetMonitorLogsData, GetMonitorLogsErrors, GetMonitorLogsResponses, GetReportData, GetReportErrors, GetReportResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionSelectListData, GetTransactionSelectListResponses, GetTransactionsResponses, ListInvoiceRemindersData, ListInvoiceRemindersErrors, ListInvoiceRemindersResponses, ListInvoicesData, ListInvoicesResponses, LoginData, LoginErrors, LoginResponses, MarkActivityLogAsReadData, MarkActivityLogAsReadErrors, MarkActivityLogAsReadResponses, MarkAlertAsReadData, MarkAlertAsReadErrors, MarkAlertAsReadResponses, MarkAllActivityLogsAsReadData, MarkAllActivityLogsAsReadErrors, MarkAllActivityLogsAsReadResponses, MarkAllAlertsAsReadData, MarkAllAlertsAsReadErrors, MarkAllAlertsAsReadResponses, MarkBillAsPaidData, MarkBillAsPaidErrors, MarkBillAsPaidResponses, MarkBillAsUnpaidData, MarkBillAsUnpaidErrors, MarkBillAsUnpaidResponses, MarkInvoiceAsPaidData, MarkInvoiceAsPaidErrors, MarkInvoiceAsPaidResponses, MarkInvoiceAsUnpaidData, MarkInvoiceAsUnpaidErrors, MarkInvoiceAsUnpaidResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, SendPaymentReminderData, SendPaymentReminderErrors, SendPaymentReminderResponses, UpdateAccountData, UpdateAccountErrors, UpdateAccountResponses, UpdateBillData, UpdateBillErrors, UpdateBillResponses, UpdateInvoiceData, UpdateInvoiceErrors, UpdateInvoiceResponses, UpdateInvoiceStatusData, UpdateInvoiceStatusErrors, UpdateInvoiceStatusResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
+import type { ApproveTransactionData, ApproveTransactionErrors, ApproveTransactionResponses, CheckAlertsData, CheckAlertsErrors, CheckAlertsResponses, ClearAllAlertsData, ClearAllAlertsErrors, ClearAllAlertsResponses, CreateAccountData, CreateAccountErrors, CreateAccountResponses, CreateBillData, CreateBillErrors, CreateBillResponses, CreateInvoiceData, CreateInvoiceErrors, CreateInvoiceResponses, CreateTransactionData, CreateTransactionErrors, CreateTransactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteBillData, DeleteBillErrors, DeleteBillResponses, DeleteInvoiceData, DeleteInvoiceErrors, DeleteInvoiceResponses, DeleteTransactionData, DeleteTransactionErrors, DeleteTransactionResponses, GetAccountData, GetAccountResponses, GetAccountSummaryData, GetAccountSummaryErrors, GetAccountSummaryResponses, GetApproveableTransactionsData, GetApproveableTransactionsResponses, GetBillsData, GetBillsResponses, GetBillSummaryData, GetBillSummaryResponses, GetCountsData, GetCountsErrors, GetCountsResponses, GetInvoiceData, GetInvoiceErrors, GetInvoiceResponses, GetMeData, GetMeErrors, GetMeResponses, GetMonitorLogsData, GetMonitorLogsErrors, GetMonitorLogsResponses, GetReportAnalyticsData, GetReportAnalyticsErrors, GetReportAnalyticsResponses, GetReportData, GetReportErrors, GetReportFinancialsData, GetReportFinancialsErrors, GetReportFinancialsResponses, GetReportInsightsData, GetReportInsightsErrors, GetReportInsightsResponses, GetReportResponses, GetReportSummaryData, GetReportSummaryErrors, GetReportSummaryResponses, GetSelectAccountData, GetSelectAccountResponses, GetTransactionsData, GetTransactionSelectListData, GetTransactionSelectListResponses, GetTransactionsResponses, ListInvoiceRemindersData, ListInvoiceRemindersErrors, ListInvoiceRemindersResponses, ListInvoicesData, ListInvoicesResponses, LoginData, LoginErrors, LoginResponses, MarkActivityLogAsReadData, MarkActivityLogAsReadErrors, MarkActivityLogAsReadResponses, MarkAlertAsReadData, MarkAlertAsReadErrors, MarkAlertAsReadResponses, MarkAllActivityLogsAsReadData, MarkAllActivityLogsAsReadErrors, MarkAllActivityLogsAsReadResponses, MarkAllAlertsAsReadData, MarkAllAlertsAsReadErrors, MarkAllAlertsAsReadResponses, MarkBillAsPaidData, MarkBillAsPaidErrors, MarkBillAsPaidResponses, MarkBillAsUnpaidData, MarkBillAsUnpaidErrors, MarkBillAsUnpaidResponses, MarkInvoiceAsPaidData, MarkInvoiceAsPaidErrors, MarkInvoiceAsPaidResponses, MarkInvoiceAsUnpaidData, MarkInvoiceAsUnpaidErrors, MarkInvoiceAsUnpaidResponses, RefreshTokenData, RefreshTokenErrors, RefreshTokenResponses, SendPaymentReminderData, SendPaymentReminderErrors, SendPaymentReminderResponses, UpdateAccountData, UpdateAccountErrors, UpdateAccountResponses, UpdateBillData, UpdateBillErrors, UpdateBillResponses, UpdateInvoiceData, UpdateInvoiceErrors, UpdateInvoiceResponses, UpdateInvoiceStatusData, UpdateInvoiceStatusErrors, UpdateInvoiceStatusResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -343,6 +343,50 @@ export const approveTransaction = <ThrowOnError extends boolean = false>(options
             'Content-Type': 'application/json',
             ...options.headers
         }
+    });
+};
+
+/**
+ * Get Report Summary
+ */
+export const getReportSummary = <ThrowOnError extends boolean = false>(options: Options<GetReportSummaryData, ThrowOnError>) => {
+    return (options.client ?? client).get<GetReportSummaryResponses, GetReportSummaryErrors, ThrowOnError>({
+        responseType: 'json',
+        url: '/api/reports/summary',
+        ...options
+    });
+};
+
+/**
+ * Get Report Financials
+ */
+export const getReportFinancials = <ThrowOnError extends boolean = false>(options: Options<GetReportFinancialsData, ThrowOnError>) => {
+    return (options.client ?? client).get<GetReportFinancialsResponses, GetReportFinancialsErrors, ThrowOnError>({
+        responseType: 'json',
+        url: '/api/reports/financials',
+        ...options
+    });
+};
+
+/**
+ * Get Report Analytics
+ */
+export const getReportAnalytics = <ThrowOnError extends boolean = false>(options: Options<GetReportAnalyticsData, ThrowOnError>) => {
+    return (options.client ?? client).get<GetReportAnalyticsResponses, GetReportAnalyticsErrors, ThrowOnError>({
+        responseType: 'json',
+        url: '/api/reports/analytics',
+        ...options
+    });
+};
+
+/**
+ * Get Report Insights
+ */
+export const getReportInsights = <ThrowOnError extends boolean = false>(options: Options<GetReportInsightsData, ThrowOnError>) => {
+    return (options.client ?? client).get<GetReportInsightsResponses, GetReportInsightsErrors, ThrowOnError>({
+        responseType: 'json',
+        url: '/api/reports/insights',
+        ...options
     });
 };
 

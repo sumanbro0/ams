@@ -14,7 +14,12 @@ import { PaymentMethodsCard } from "@/features/dashboard/components/payment-meth
 import { SpendingCategoriesCard } from "@/features/dashboard/components/spending-categories-card";
 import { PDFDocument } from "@/features/dashboard/components/pdf-document";
 import { PermissionAlert } from "@/features/dashboard/components/permission-alert";
-import { useGetReportsPageInfo } from "@/features/dashboard/use-report-api";
+import {
+  useGetReportSummary,
+  useGetReportFinancials,
+  useGetReportAnalytics,
+  useGetReportInsights,
+} from "@/features/dashboard/use-report-api";
 import { usePermissionCheck } from "@/hooks/use-permissions";
 import { format, subMonths } from "date-fns";
 import { parseAsJson, useQueryState } from "nuqs";
@@ -49,17 +54,49 @@ export default function DashboardPage() {
     })
   );
 
+  // Parallel queries - React Query handles concurrent requests automatically
   const {
-    data: reportResponse,
-    isLoading,
-    error,
-  } = useGetReportsPageInfo({
+    data: summary,
+    isLoading: summaryLoading,
+    error: summaryError,
+  } = useGetReportSummary({
     dateFrom: dateRange.from,
     dateTo: dateRange.to,
     enabled: canViewReports,
   });
 
-  const reportData = reportResponse?.data;
+  const {
+    data: financials,
+    isLoading: financialsLoading,
+    error: financialsError,
+  } = useGetReportFinancials({
+    dateFrom: dateRange.from,
+    dateTo: dateRange.to,
+    enabled: canViewReports,
+  });
+
+  const {
+    data: analytics,
+    isLoading: analyticsLoading,
+    error: analyticsError,
+  } = useGetReportAnalytics({
+    dateFrom: dateRange.from,
+    dateTo: dateRange.to,
+    enabled: canViewReports,
+  });
+
+  const {
+    data: insights,
+    isLoading: insightsLoading,
+    error: insightsError,
+  } = useGetReportInsights({
+    dateFrom: dateRange.from,
+    dateTo: dateRange.to,
+    enabled: canViewReports,
+  });
+
+  const isLoading = summaryLoading || financialsLoading || analyticsLoading || insightsLoading;
+  const error = summaryError || financialsError || analyticsError || insightsError;
 
   const handleGenerate = useCallback(
     (newDateRange: { from: string; to: string }) => {
@@ -73,6 +110,21 @@ export default function DashboardPage() {
   const exportToPDF = useCallback(async () => {
     setIsExporting(true);
     try {
+      // Combine all report data for PDF export
+      const reportData = {
+        first_row_stats: summary,
+        income_statement: financials?.income_statement,
+        cash_flow_summary: financials?.cash_flow_summary,
+        account_summaries: financials?.account_summaries,
+        trends: analytics?.trends,
+        transaction_status_counts: analytics?.transaction_status_counts,
+        payment_method_counts: analytics?.payment_method_counts,
+        key_metrics: insights?.key_metrics,
+        top_spending_categories: insights?.top_spending_categories,
+        date_from: dateRange.from,
+        date_to: dateRange.to,
+      };
+
       const blob = await pdf(
         <PDFDocument data={reportData} dateRange={dateRange} />
       ).toBlob();
@@ -89,7 +141,7 @@ export default function DashboardPage() {
     } finally {
       setIsExporting(false);
     }
-  }, [reportData, dateRange]);
+  }, [summary, financials, analytics, insights, dateRange]);
 
   if (isLoading || isHydrating) {
     return <ReportsLoading />;
@@ -154,30 +206,30 @@ export default function DashboardPage() {
         onGenerate={handleGenerate}
         isGenerating={isPending}
         initialDateRange={dateRange}
-        canExport={!!reportData}
+        canExport={!!summary}
       />
 
       <div className="space-y-4">
-        <SummaryCards data={reportData?.first_row_stats} />
+        <SummaryCards data={summary} />
 
         <div className="flex flex-col lg:flex-row gap-4">
           <div className="flex flex-col gap-4 lg:w-[57%]">
-            <IncomeStatementCard data={reportData?.income_statement} />
-            <TrendsCard data={reportData?.trends} />
+            <IncomeStatementCard data={financials?.income_statement} />
+            <TrendsCard data={analytics?.trends} />
             <div className="grid gap-4 md:grid-cols-2">
               <TransactionStatusCard
-                data={reportData?.transaction_status_counts}
+                data={analytics?.transaction_status_counts}
               />
-              <PaymentMethodsCard data={reportData?.payment_method_counts} />
+              <PaymentMethodsCard data={analytics?.payment_method_counts} />
             </div>
-            <KeyMetricsCard data={reportData?.key_metrics} />
+            <KeyMetricsCard data={insights?.key_metrics} />
           </div>
 
           <div className="flex flex-col gap-4 lg:w-[43%]">
-            <CashFlowCard data={reportData?.cash_flow_summary} />
-            <AccountSummaryCard data={reportData?.account_summaries} />
+            <CashFlowCard data={financials?.cash_flow_summary} />
+            <AccountSummaryCard data={financials?.account_summaries} />
             <SpendingCategoriesCard
-              data={reportData?.top_spending_categories}
+              data={insights?.top_spending_categories}
             />
           </div>
         </div>

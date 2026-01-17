@@ -222,3 +222,27 @@ class ReportSchema(Schema):
 
     class Config:
         from_attributes = True
+
+# New schemas for parallel endpoints
+class FinancialsSchema(Schema):
+    income_statement: Optional[IncomeStatement] = None
+    cash_flow_summary: Optional[CashFlowSummarySchema] = None
+    account_summaries: list[AccountTransactionSummarySchema] = []
+
+    class Config:
+        from_attributes = True
+
+class AnalyticsSchema(Schema):
+    trends: list[TrendSchema] = []
+    transaction_status_counts: list[TransactionStatusCountSchema] = []
+    payment_method_counts: list[PaymentMethodCountSchema] = []
+
+    class Config:
+        from_attributes = True
+
+class InsightsSchema(Schema):
+    key_metrics: Optional[KeyMetricsSchema] = None
+    top_spending_categories: list[CategoryBreakdownSchema] = []
+
+    class Config:
+        from_attributes = True

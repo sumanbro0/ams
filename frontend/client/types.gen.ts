@@ -911,6 +911,91 @@ export type TransactionApproveSchema = {
 };
 
 /**
+ * SuccessSchema[Union[First_row_stats, NoneType]]
+ */
+export type SuccessSchemaUnionFirstRowStatsNoneType = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: FirstRowStats | null;
+};
+
+/**
+ * FinancialsSchema
+ */
+export type FinancialsSchema = {
+    income_statement?: IncomeStatement | null;
+    cash_flow_summary?: CashFlowSummarySchema | null;
+    /**
+     * Account Summaries
+     */
+    account_summaries?: Array<AccountTransactionSummarySchema>;
+};
+
+/**
+ * SuccessSchema[Union[FinancialsSchema, NoneType]]
+ */
+export type SuccessSchemaUnionFinancialsSchemaNoneType = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: FinancialsSchema | null;
+};
+
+/**
+ * AnalyticsSchema
+ */
+export type AnalyticsSchema = {
+    /**
+     * Trends
+     */
+    trends?: Array<TrendSchema>;
+    /**
+     * Transaction Status Counts
+     */
+    transaction_status_counts?: Array<TransactionStatusCountSchema>;
+    /**
+     * Payment Method Counts
+     */
+    payment_method_counts?: Array<PaymentMethodCountSchema>;
+};
+
+/**
+ * SuccessSchema[Union[AnalyticsSchema, NoneType]]
+ */
+export type SuccessSchemaUnionAnalyticsSchemaNoneType = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: AnalyticsSchema | null;
+};
+
+/**
+ * InsightsSchema
+ */
+export type InsightsSchema = {
+    key_metrics?: KeyMetricsSchema | null;
+    /**
+     * Top Spending Categories
+     */
+    top_spending_categories?: Array<CategoryBreakdownSchema>;
+};
+
+/**
+ * SuccessSchema[Union[InsightsSchema, NoneType]]
+ */
+export type SuccessSchemaUnionInsightsSchemaNoneType = {
+    /**
+     * Detail
+     */
+    detail: string;
+    data: InsightsSchema | null;
+};
+
+/**
  * AccountTypeChoices
  */
 export type AccountTypeChoices = 'ASSET' | 'LIABILITY' | 'INCOME' | 'EXPENSE';
@@ -2042,6 +2127,142 @@ export type ApproveTransactionResponses = {
 };
 
 export type ApproveTransactionResponse = ApproveTransactionResponses[keyof ApproveTransactionResponses];
+
+export type GetReportSummaryData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+    };
+    url: '/api/reports/summary';
+};
+
+export type GetReportSummaryErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type GetReportSummaryError = GetReportSummaryErrors[keyof GetReportSummaryErrors];
+
+export type GetReportSummaryResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaUnionFirstRowStatsNoneType;
+};
+
+export type GetReportSummaryResponse = GetReportSummaryResponses[keyof GetReportSummaryResponses];
+
+export type GetReportFinancialsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+    };
+    url: '/api/reports/financials';
+};
+
+export type GetReportFinancialsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type GetReportFinancialsError = GetReportFinancialsErrors[keyof GetReportFinancialsErrors];
+
+export type GetReportFinancialsResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaUnionFinancialsSchemaNoneType;
+};
+
+export type GetReportFinancialsResponse = GetReportFinancialsResponses[keyof GetReportFinancialsResponses];
+
+export type GetReportAnalyticsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+    };
+    url: '/api/reports/analytics';
+};
+
+export type GetReportAnalyticsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type GetReportAnalyticsError = GetReportAnalyticsErrors[keyof GetReportAnalyticsErrors];
+
+export type GetReportAnalyticsResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaUnionAnalyticsSchemaNoneType;
+};
+
+export type GetReportAnalyticsResponse = GetReportAnalyticsResponses[keyof GetReportAnalyticsResponses];
+
+export type GetReportInsightsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Date From
+         */
+        date_from: string;
+        /**
+         * Date To
+         */
+        date_to: string;
+    };
+    url: '/api/reports/insights';
+};
+
+export type GetReportInsightsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ForbiddenSchema;
+};
+
+export type GetReportInsightsError = GetReportInsightsErrors[keyof GetReportInsightsErrors];
+
+export type GetReportInsightsResponses = {
+    /**
+     * OK
+     */
+    200: SuccessSchemaUnionInsightsSchemaNoneType;
+};
+
+export type GetReportInsightsResponse = GetReportInsightsResponses[keyof GetReportInsightsResponses];
 
 export type GetAccountData = {
     body?: never;

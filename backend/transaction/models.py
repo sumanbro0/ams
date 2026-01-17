@@ -65,6 +65,7 @@ class Transaction(models.Model):
             models.Index(fields=['date', 'transaction_type']),
             models.Index(fields=['date', 'status']),
             models.Index(fields=['transaction_type', 'category']),
+            models.Index(fields=['category']),  # For category aggregations in reports
         ]
 
 
