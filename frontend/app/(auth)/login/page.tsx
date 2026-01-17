@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AlertCircle, Eye, EyeOff } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useLoginMutation } from "@/features/auth/use-auth-api";
 import { jwtDecode } from "jwt-decode";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const loginMutation = useLoginMutation();
   const isHydrating = useAuthStore((s) => s._isHydrating);
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -40,19 +42,40 @@ export default function LoginPage() {
               return;
             }
             const info = jwtDecode<JwtPayload>(data.access);
-            toast.success("Login successful");
+            
+            // Remember me functionality
+            if (rememberMe) {
+              localStorage.setItem("rememberedUsername", username);
+            } else {
+              localStorage.removeItem("rememberedUsername");
+            }
+            
+            toast.success("Welcome back! Redirecting to dashboard...");
 
             router.push(`${info.role.toLowerCase()}/dashboard`);
           },
           onError: (err) => {
-            toast.error(err.message);
+            const errorMessage = err.message || "Login failed. Please try again.";
+            setError(errorMessage);
+            toast.error(errorMessage);
           },
         }
       );
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      const errorMsg = "Something went wrong. Please try again.";
+      setError(errorMsg);
+      toast.error(errorMsg);
     }
   };
+
+  useEffect(() => {
+    // Load remembered username
+    const rememberedUsername = localStorage.getItem("rememberedUsername");
+    if (rememberedUsername) {
+      setUsername(rememberedUsername);
+      setRememberMe(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (!isHydrating && accessToken) {
@@ -60,7 +83,7 @@ export default function LoginPage() {
         const info = jwtDecode<JwtPayload>(accessToken);
         router.replace(`${info.role.toLowerCase()}/dashboard`);
       } catch (error) {
-        toast.error("Something went wrong. Please try again.");
+        toast.error("Session expired. Please login again.");
         useAuthStore.setState({ accessToken: null, refreshToken: null });
       }
     }
@@ -103,7 +126,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* Email Field */}
+            {/* Username Field */}
             <div className="space-y-2">
               <label
                 htmlFor="username"
@@ -118,6 +141,8 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={loginMutation.isPending}
+                autoFocus
+                autoComplete="username"
                 className="h-11 bg-muted border-0 rounded-lg focus-visible:ring-2 focus-visible:ring-primary transition-all duration-200 shadow-sm hover:shadow-md"
               />
             </div>
@@ -138,12 +163,14 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={loginMutation.isPending}
+                  autoComplete="current-password"
                   className="h-11 bg-muted border-0 rounded-lg focus-visible:ring-2 focus-visible:ring-primary pr-10 transition-all duration-200 shadow-sm hover:shadow-md"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  tabIndex={-1}
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -154,16 +181,42 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Forgot Password */}
+            {/* Remember Me */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="remember"
+                checked={rememberMe}
+                onCheckedChange={(checked) => setRememberMe(checked as boolean)}
+                disabled={loginMutation.isPending}
+              />
+              <label
+                htmlFor="remember"
+                className="text-sm text-muted-foreground cursor-pointer select-none"
+              >
+                Remember my username
+              </label>
+            </div>
 
             {/* Sign In Button */}
             <Button
               type="submit"
-              disabled={loginMutation.isPending}
-              className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg text-base transition-all duration-200 shadow-md hover:shadow-lg active:scale-95"
+              disabled={loginMutation.isPending || !username || !password}
+              className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg text-base transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loginMutation.isPending ? "Signing in..." : "Sign In"}
+              {loginMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                "Sign In"
+              )}
             </Button>
+
+            {/* Tips */}
+            <div className="text-center text-xs text-muted-foreground mt-4">
+              <p>Press Enter to sign in • Click eye icon to show password</p>
+            </div>
           </form>
 
           {/* Demo Info - Hidden but accessible via browser console */}

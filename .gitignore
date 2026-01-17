@@ -13,3 +13,5 @@
 .env.production.local
 /staticfiles/
 /assets/
+
+/AGENTS.MD
