@@ -2,7 +2,7 @@ from ninja import  Router,Query
 from ninja.errors import HttpError
 from ninja.pagination import paginate,PageNumberPagination
 from django.db.models import Sum,Q,Case,When,IntegerField
-from datetime import date
+from datetime import date,timedelta
 from .models import Bill,PaymentDetails
 from .schema import BillSchema,BillCreateSchema,BillUpdateSchema,BillFilter,BillSummarySchema,PaymentDetailsInputSchema
 from schemas import IdSchema,SuccessSchema,ForbiddenSchema
@@ -32,23 +32,37 @@ def bill(request):
     if permission_check:
         return permission_check
     try:
-        summary=Bill.objects.aggregate(
-            total_unpaid=Sum('amount',filter=Q(status='unpaid')),
+        today = date.today()
+        week_end = today + timedelta(days=7)
+
+        summary = Bill.objects.aggregate(
+            total_unpaid=Sum('amount', filter=Q(status='unpaid')),
+
             overdue_bills=Sum(
                 Case(
-                    When(Q(status='unpaid') & Q(due_date__lt=date.today()), then=1),
+                    When(Q(status='unpaid') & Q(due_date__lt=today), then=1),
                     default=0,
                     output_field=IntegerField()
                 )
             ),
+
             due_this_week=Sum(
                 Case(
-                    When(Q(status='unpaid') & Q(due_date__gte=date.today()) & Q(due_date__lte=date.today().replace(day=date.today().day+7)), then=1),
+                    When(
+                        Q(status='unpaid') &
+                        Q(due_date__gte=today) &
+                        Q(due_date__lte=week_end),
+                        then=1
+                    ),
                     default=0,
                     output_field=IntegerField()
                 )
             ),
-            monthly_average=Sum('amount',filter=Q(issue_date__month=date.today().month))/date.today().day*30
+
+            monthly_average=(
+                Sum('amount', filter=Q(issue_date__month=today.month))
+                / today.day * 30
+            )
         )
         return summary
     except Exception as e:
