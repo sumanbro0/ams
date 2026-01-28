@@ -1,0 +1,1 @@
+Don't run local dev server after fnishing the given task, just ask to run and test the app. if you need to test the app, just use build script to verify.
